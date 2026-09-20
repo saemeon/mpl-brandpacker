@@ -1,0 +1,16 @@
+# Written by copier, committed with the package: it is what `copier update`
+# reads to know which template, which version, and which answers. Edit the
+# answers here and run `copier update` rather than re-rendering by hand.
+_commit: e7bba0c
+_src_path: /Users/simonniederberger/Git/pytemplate
+author_email: s.niederberger@hotmail.com
+author_name: Simon Niederberger
+description: Generic matplotlib brand/corporate-design framework — patcher, pyplot
+    hooks, style registry, and pandas hook for building company-specific plot packages
+github_user: saemeon
+keywords: ''
+license: MIT
+module_name: mpl_brandpacker
+package_name: mpl-brandpacker
+python_min: '3.10'
+use_docs: true
