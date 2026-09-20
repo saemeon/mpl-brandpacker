@@ -2,7 +2,7 @@
 # reads to know which template, which version, and which answers. Edit the
 # answers here and run `copier update` rather than re-rendering by hand.
 _commit: e7bba0c
-_src_path: /Users/simonniederberger/Git/pytemplate
+_src_path: gh:saemeon/pytemplate
 author_email: s.niederberger@hotmail.com
 author_name: Simon Niederberger
 description: Generic matplotlib brand/corporate-design framework — patcher, pyplot
