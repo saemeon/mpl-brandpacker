@@ -12,13 +12,16 @@ modules directly.
 from __future__ import annotations
 
 import functools
+from collections.abc import Callable
 from typing import Any
 
 _BRAND_METHOD_ATTR = "_is_brand_method"
 _BRAND_OVERWRITE_ATTR = "_brand_overwrite"
 
 
-def brand_method(fn=None, *, overwrite: str | None = None):
+def brand_method(
+    fn: Callable | None = None, *, overwrite: str | None = None
+) -> Callable:
     """Mark a method for automatic brand patching.
 
     Decorated methods are auto-discovered by
@@ -26,6 +29,8 @@ def brand_method(fn=None, *, overwrite: str | None = None):
 
     Parameters
     ----------
+    fn :
+        Method to mark. Set when the decorator is used without arguments.
     overwrite :
         Target method name on the matplotlib object. When omitted, the
         method replaces the one with the same name. Use this to override
@@ -46,7 +51,7 @@ def brand_method(fn=None, *, overwrite: str | None = None):
                 self.mpl.savefig(*args, dpi=300, **kw)
     """
 
-    def _decorator(fn):
+    def _decorator(fn: Callable) -> Callable:
         setattr(fn, _BRAND_METHOD_ATTR, True)
         if overwrite is not None:
             setattr(fn, _BRAND_OVERWRITE_ATTR, overwrite)
@@ -84,7 +89,9 @@ def collect_brand_methods(cls: type) -> tuple[list[str], dict[str, str]]:
     return methods, extra_patches
 
 
-def patch_method(target, source, name: str, source_name: str | None = None) -> None:
+def patch_method(
+    target: object, source: type, name: str, source_name: str | None = None
+) -> None:
     """Bind a method from *source* class onto *target* instance.
 
     Uses the descriptor protocol (``__get__``) to bind the method as if
@@ -130,4 +137,5 @@ class MethodProxy:
         self._cls = cls
 
     def __getattr__(self, name: str) -> functools.partial[Any]:
+        """Return the original method *name*, bound to the patched object."""
         return functools.partial(getattr(self._cls, name), self._instance)

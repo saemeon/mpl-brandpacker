@@ -1,5 +1,7 @@
 """Tests for mpl_brandpacker.sizes — SizesBase and scaled()."""
 
+from typing import ClassVar
+
 from mpl_brandpacker.sizes import SizesBase
 
 
@@ -15,7 +17,7 @@ class TestSizesBase:
     def test_scalers_declarative(self):
         class F(SizesBase):
             title = 10
-            _scalers = {"big": 2.0}
+            _scalers: ClassVar[dict] = {"big": 2.0}
 
         assert F._scalers["big"] == 2.0
 
@@ -30,7 +32,7 @@ class TestSizesBase:
         class F(SizesBase):
             title = 10
             body = 8
-            _scalers = {"big": 2.0}
+            _scalers: ClassVar[dict] = {"big": 2.0}
 
         with F.scaled("big"):
             assert F.title == 20.0
@@ -46,7 +48,7 @@ class TestSizesBase:
     def test_restores_after_context(self):
         class F(SizesBase):
             title = 10
-            _scalers = {"big": 2.0}
+            _scalers: ClassVar[dict] = {"big": 2.0}
 
         with F.scaled("big"):
             pass
@@ -62,7 +64,7 @@ class TestSizesBase:
     def test_restores_on_exception(self):
         class F(SizesBase):
             title = 10
-            _scalers = {"big": 3.0}
+            _scalers: ClassVar[dict] = {"big": 3.0}
 
         try:
             with F.scaled("big"):
@@ -75,7 +77,7 @@ class TestSizesBase:
     def test_subclass_isolation(self):
         class A(SizesBase):
             title = 12
-            _scalers = {"big": 2.0}
+            _scalers: ClassVar[dict] = {"big": 2.0}
 
         class B(SizesBase):
             title = 8
@@ -89,7 +91,7 @@ class TestSizesBase:
             title = 10
             body = 8
             footer = 6.5
-            _scalers = {
+            _scalers: ClassVar[dict] = {
                 "presentation": (2.0, ["title", "body"]),
             }
 
@@ -102,7 +104,7 @@ class TestSizesBase:
         class F(SizesBase):
             title = 10
             footer = 6.5
-            _scalers = {"x": (3.0, ["title"])}
+            _scalers: ClassVar[dict] = {"x": (3.0, ["title"])}
 
         with F.scaled("x"):
             pass
@@ -122,7 +124,7 @@ class TestSizesBase:
     def test_scalers_not_shared_between_subclasses(self):
         class A(SizesBase):
             title = 10
-            _scalers = {"x": 2.0}
+            _scalers: ClassVar[dict] = {"x": 2.0}
 
         class B(SizesBase):
             title = 10

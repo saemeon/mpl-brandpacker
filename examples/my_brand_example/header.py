@@ -62,7 +62,7 @@ class _Region:
         if existing is not None:
             return existing
 
-        fig_w, fig_h = fig.get_size_inches()
+        _fig_w, fig_h = fig.get_size_inches()
         frac = height / fig_h
 
         rect = cls._compute_rect(frac)

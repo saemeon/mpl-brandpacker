@@ -20,9 +20,14 @@ Example::
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from matplotlib.colors import to_hex
 
 from mpl_brandpacker.utils import PrintableEnum
+
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
 
 
 class ColorsBase(str, PrintableEnum):
@@ -40,7 +45,8 @@ class ColorsBase(str, PrintableEnum):
     Call ``MyColors.plot()`` to display a swatch grid of all colors.
     """
 
-    def __new__(cls, value):
+    def __new__(cls, value: str) -> ColorsBase:
+        """Normalize *value* to a hex string; raise ValueError if it is no color."""
         try:
             # Keep alpha when present (keep_alpha=True), normalize to hex
             hexval = to_hex(value, keep_alpha=True)
@@ -56,7 +62,9 @@ class ColorsBase(str, PrintableEnum):
         return str.__new__(cls, hexval)
 
     @classmethod
-    def plot(cls, figsize=None, columns=4):
+    def plot(
+        cls, figsize: tuple[float, float] | None = None, columns: int = 4
+    ) -> Figure:
         """Display a swatch grid of all colors.
 
         Parameters

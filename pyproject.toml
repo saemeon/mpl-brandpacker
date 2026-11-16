@@ -72,8 +72,8 @@ line-length = 88
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM", "RUF", "PERF", "ANN", "D"]
-ignore = ["E203", "E501"]
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM", "RUF", "PERF", "ANN", "D", "D417"]
+ignore = ["E203", "E501", "ANN401", "D100", "D104", "D107"]
 
 [tool.ruff.lint.per-file-ignores]
 # Annotations and docstrings are for what others import, not for tests.

@@ -102,7 +102,8 @@ def create_brand(
     return output_dir
 
 
-def main():
+def main() -> None:
+    """Create a brand package from the command-line arguments."""
     parser = argparse.ArgumentParser(
         description="Generate a brand package from template",
         formatter_class=argparse.RawDescriptionHelpFormatter,

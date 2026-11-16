@@ -31,10 +31,13 @@ so positioning is relative to the header region, not the full figure.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
+
+if TYPE_CHECKING:
+    from matplotlib.transforms import Bbox
 
 
 class _Region:
@@ -62,7 +65,7 @@ class _Region:
         if existing is not None:
             return existing
 
-        fig_w, fig_h = fig.get_size_inches()
+        _fig_w, fig_h = fig.get_size_inches()
         frac = height / fig_h
 
         rect = cls._compute_rect(frac)
@@ -94,7 +97,7 @@ class _Region:
             ax.set_position(new_pos)
 
     @staticmethod
-    def _shrink_pos(pos, frac, fig):
+    def _shrink_pos(pos: Bbox, frac: float, fig: Figure) -> list[float]:
         raise NotImplementedError
 
     def clear(self) -> None:
@@ -123,7 +126,7 @@ class _Region:
         """Add any matplotlib artist to the region."""
         return self.ax.add_artist(artist)
 
-    def imshow(self, img, **kw) -> Any:
+    def imshow(self, img: Any, **kw: Any) -> Any:
         """Display an image in the region (e.g. a logo)."""
         return self.ax.imshow(img, **kw)
 
@@ -147,12 +150,12 @@ class Header(_Region):
         return [0, 1 - frac, 1, frac]
 
     @staticmethod
-    def _shrink_pos(pos, frac, fig):
+    def _shrink_pos(pos: Bbox, frac: float, fig: Figure) -> list[float]:
         # Push axes down to make room at top
         return [pos.x0, pos.y0, pos.width, pos.height - frac]
 
     @classmethod
-    def _adjust_axes(cls, fig, frac):
+    def _adjust_axes(cls, fig: Figure, frac: float) -> None:
         for ax in fig.axes:
             if getattr(ax, "_is_brand_region", False):
                 continue
@@ -180,12 +183,12 @@ class Footer(_Region):
         return [0, 0, 1, frac]
 
     @staticmethod
-    def _shrink_pos(pos, frac, fig):
+    def _shrink_pos(pos: Bbox, frac: float, fig: Figure) -> list[float]:
         # Push axes up to make room at bottom
         return [pos.x0, pos.y0 + frac, pos.width, pos.height - frac]
 
     @classmethod
-    def _adjust_axes(cls, fig, frac):
+    def _adjust_axes(cls, fig: Figure, frac: float) -> None:
         for ax in fig.axes:
             if getattr(ax, "_is_brand_region", False):
                 continue

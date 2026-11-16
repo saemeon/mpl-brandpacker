@@ -17,9 +17,17 @@ Usage::
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
+
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.legend import Legend
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from matplotlib.artist import Artist
+    from matplotlib.transforms import Transform
 
 
 def legend_below(
@@ -28,11 +36,11 @@ def legend_below(
     axes: list[Axes] | None = None,
     ncol: int | str = "auto",
     spacing: float = 0.08,
-    handles=None,
-    labels=None,
+    handles: Iterable[Artist] | None = None,
+    labels: Iterable[str] | None = None,
     make_unique: bool = False,
-    **legend_kw,
-) -> Legend:
+    **legend_kw: Any,
+) -> Legend | None:
     """Place a horizontal legend below the axes or figure.
 
     Parameters
@@ -81,11 +89,11 @@ def legend_above(
     axes: list[Axes] | None = None,
     ncol: int | str = "auto",
     spacing: float = 0.08,
-    handles=None,
-    labels=None,
+    handles: Iterable[Artist] | None = None,
+    labels: Iterable[str] | None = None,
     make_unique: bool = False,
-    **legend_kw,
-) -> Legend:
+    **legend_kw: Any,
+) -> Legend | None:
     """Place a horizontal legend above the axes or figure.
 
     Parameters are the same as :func:`legend_below`.
@@ -111,13 +119,19 @@ def legend_above(
     return target.legend(h, lbls, **defaults)
 
 
-def _get_transform(target):
+def _get_transform(target: Axes | Figure) -> Transform:
     if isinstance(target, Figure):
         return target.transFigure
     return target.transAxes
 
 
-def _collect_handles_labels(target, axes, handles, labels, make_unique):
+def _collect_handles_labels(
+    target: Axes | Figure,
+    axes: list[Axes] | None,
+    handles: Iterable[Artist] | None,
+    labels: Iterable[str] | None,
+    make_unique: bool,
+) -> tuple[list[Artist], list[str]]:
     """Collect handles and labels from target or explicit args."""
     if handles is not None and labels is not None:
         h, lbls = list(handles), list(labels)

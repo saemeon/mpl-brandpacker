@@ -27,11 +27,15 @@ Example::
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import numpy as np
 from matplotlib.figure import Figure
 
 from mpl_brandpacker.patcher import MethodProxy, collect_brand_methods, patch_method
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 
 class BrandFigure(Figure):
@@ -56,11 +60,12 @@ class BrandFigure(Figure):
     - ``fig.mpl.legend()`` calls original matplotlib Figure.legend
     """
 
-    _brand_methods: list[str] = []
-    _brand_extra_patches: dict[str, str] = {}
+    _brand_methods: ClassVar[list[str]] = []
+    _brand_extra_patches: ClassVar[dict[str, str]] = {}
     mpl: Figure  # MethodProxy at runtime, typed as Figure for IDE
 
-    def __init_subclass__(cls, **kwargs):
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        """Merge listed and ``@brand_method``-decorated methods into the class."""
         super().__init_subclass__(**kwargs)
         # Merge explicitly listed + @brand_method-decorated methods
         decorated, extra_patches = collect_brand_methods(cls)
@@ -76,7 +81,7 @@ class BrandFigure(Figure):
 
 
 def patch_figure(
-    fig,
+    fig: Figure,
     brand_cls: type,
     *,
     make_ax: Callable | None = None,
@@ -130,13 +135,15 @@ def patch_figure(
         _wrap_axes_creation(fig, make_ax, proxy_attr)
 
 
-def _wrap_axes_creation(fig, make_ax: Callable, proxy_attr: str = "mpl") -> None:
+def _wrap_axes_creation(
+    fig: Figure, make_ax: Callable, proxy_attr: str = "mpl"
+) -> None:
     """Wrap axes-creation methods on *fig* to auto-patch new axes."""
     proxy = getattr(fig, proxy_attr)
 
     _orig_subplots = proxy.subplots
 
-    def _subplots(*args, **kwargs):
+    def _subplots(*args: Any, **kwargs: Any) -> Any:
         axes = _orig_subplots(*args, **kwargs)
         for ax in np.array(axes).flatten():
             make_ax(ax)
@@ -146,7 +153,7 @@ def _wrap_axes_creation(fig, make_ax: Callable, proxy_attr: str = "mpl") -> None
 
     _orig_add_subplot = proxy.add_subplot
 
-    def _add_subplot(*args, **kwargs):
+    def _add_subplot(*args: Any, **kwargs: Any) -> Axes:
         ax = _orig_add_subplot(*args, **kwargs)
         make_ax(ax)
         return ax
@@ -155,7 +162,7 @@ def _wrap_axes_creation(fig, make_ax: Callable, proxy_attr: str = "mpl") -> None
 
     _orig_add_axes = proxy.add_axes
 
-    def _add_axes(*args, **kwargs):
+    def _add_axes(*args: Any, **kwargs: Any) -> Axes:
         ax = _orig_add_axes(*args, **kwargs)
         make_ax(ax)
         return ax
@@ -164,7 +171,7 @@ def _wrap_axes_creation(fig, make_ax: Callable, proxy_attr: str = "mpl") -> None
 
     _orig_subplot_mosaic = proxy.subplot_mosaic
 
-    def _subplot_mosaic(*args, **kwargs):
+    def _subplot_mosaic(*args: Any, **kwargs: Any) -> dict[Any, Axes]:
         axes_dict = _orig_subplot_mosaic(*args, **kwargs)
         for ax in axes_dict.values():
             make_ax(ax)

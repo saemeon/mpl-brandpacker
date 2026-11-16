@@ -1,5 +1,7 @@
 """Tests for mpl_brandpacker.axes."""
 
+from typing import ClassVar
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -12,7 +14,7 @@ from mpl_brandpacker.axes import BrandAxes, patch_axes
 class TestPatchAxes:
     def test_patches_methods(self):
         class MyAx(BrandAxes):
-            _brand_methods = ["set_xlabel"]
+            _brand_methods: ClassVar[list[str]] = ["set_xlabel"]
 
             def set_xlabel(self, label, **kw):
                 self._test_label = label
@@ -80,7 +82,7 @@ class TestPatchAxes:
 
     def test_patch_legend_false(self):
         class MyAx(BrandAxes):
-            _brand_methods = ["legend"]
+            _brand_methods: ClassVar[list[str]] = ["legend"]
 
             def legend(self, **kw):
                 return "custom"

@@ -17,6 +17,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 # ---------------------------------------------------------------------------
 # Global state
@@ -99,14 +104,19 @@ def configure(
     elif axes_cls is not None:
         from mpl_brandpacker.axes import patch_axes
 
-        def _auto_make_ax(ax, _cls=axes_cls, _style=style_fn, **kw):
+        def _auto_make_ax(
+            ax: Axes,
+            _cls: type = axes_cls,
+            _style: Callable | None = style_fn,
+            **kw: Any,
+        ) -> Axes:
             patch_axes(ax, _cls, style_fn=_style, **kw)
             return ax
 
         _make_ax = _auto_make_ax
     else:
 
-        def _passthrough_ax(ax, **kw):
+        def _passthrough_ax(ax: Axes, **kw: Any) -> Axes:
             return ax
 
         _make_ax = _passthrough_ax
@@ -119,14 +129,16 @@ def configure(
     elif figure_cls is not None:
         from mpl_brandpacker.figure import patch_figure
 
-        def _auto_make_fig(fig, _cls=figure_cls, _max=_make_ax):
+        def _auto_make_fig(
+            fig: Figure, _cls: type = figure_cls, _max: Callable | None = _make_ax
+        ) -> Figure:
             patch_figure(fig, _cls, make_ax=_max)
             return fig
 
         _make_fig = _auto_make_fig
     else:
 
-        def _passthrough_fig(fig):
+        def _passthrough_fig(fig: Figure) -> Figure:
             return fig
 
         _make_fig = _passthrough_fig

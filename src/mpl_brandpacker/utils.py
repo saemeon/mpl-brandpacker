@@ -27,9 +27,11 @@ class PrintableEnumMeta(EnumMeta):
     """Metaclass that makes enum repr list all members."""
 
     def __repr__(cls) -> str:
+        """Return the docstring followed by one member name per line."""
         return (cls.__doc__ or "") + "\n" + "\n".join(cls.__members__.keys())
 
-    def __getitem__(cls, item: str):  # type: ignore[override]  # ty:ignore[invalid-method-override]
+    def __getitem__(cls, item: str) -> Any:  # type: ignore[override]  # ty:ignore[invalid-method-override]
+        """Return the member *item*; treat hyphens as underscores."""
         item = item.replace("-", "_")
         try:
             return cls._member_map_[item]
@@ -62,7 +64,7 @@ def get_text_bbox(
     text: str | Text | None = None,
     fig: Figure | None = None,
     fontsize: float = 8,
-    **kwargs,
+    **kwargs: Any,
 ) -> ExtendedBbox:
     """Measure the rendered bounding box of text.
 
@@ -76,6 +78,8 @@ def get_text_bbox(
         Figure for rendering context. Created if not provided.
     fontsize :
         Font size in points.
+    **kwargs :
+        Passed to ``Figure.text`` when *text* is a string.
     """
     if text is None:
         box = ExtendedBbox([[0, 0], [0, 0]])
@@ -117,14 +121,14 @@ def available_kw(fn: Callable) -> list[str]:
     return list(inspect.signature(fn).parameters)
 
 
-def filter_kw(kw_list: list[str], **kwargs) -> dict[str, Any]:
+def filter_kw(kw_list: list[str], **kwargs: Any) -> dict[str, Any]:
     """Filter kwargs to only keys in kw_list."""
     return {k: kwargs[k] for k in kw_list if k in kwargs}
 
 
 def separate_kwargs(
     functions: list[Callable],
-    **kwargs,
+    **kwargs: Any,
 ) -> tuple[dict[str, Any], ...]:
     """Route pooled kwargs to the functions that accept them.
 

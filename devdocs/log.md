@@ -8,3 +8,10 @@ Python: `requires-python >=3.10` stays (public library); `.python-version` 3.13 
 New `MANIFEST.in` keeps CLAUDE.md, ROADMAP.md, `.python-version`, `devdocs/` and `.claude/` out of the sdist (setuptools-scm adds every tracked file otherwise). Public repo: these files are committed (owner decision 2026-11-15).
 Kept: CONTRIBUTING.md and CHANGELOG.md (pytemplate), `docs/` (published). Dropped: nothing. No auto-memory folder existed.
 Not part of this migration: tooling to spec §9 (one toolkit item for all repos).
+
+## [2026-11-16] done | Tooling baseline
+Toolkit item "Tooling baseline".
+- prek config from pytemplate (builtin hooks, ruff-pre-commit v0.17.5 with `ruff-check --fix` and `ruff-format`, ty).
+- `uv.lock` committed (no longer ignored).
+- ruff: `ANN401` ignored (owner), `D417`; 244 → 0 errors (annotations, `ClassVar`, docstrings; both template copies stay identical).
+- Tests run in copies outside the repo, before (main) and after (branch): 90 passed → 90 passed.

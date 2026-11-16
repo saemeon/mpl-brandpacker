@@ -1,6 +1,7 @@
 """Tests for mpl_brandpacker.configure."""
 
 import warnings
+from typing import ClassVar
 
 import matplotlib
 
@@ -17,14 +18,14 @@ from mpl_brandpacker.patcher import brand_method
 
 
 class _MyFig(BrandFigure):
-    _brand_methods = ["set_title"]
+    _brand_methods: ClassVar[list[str]] = ["set_title"]
 
     def set_title(self, title):
         self._test_title = title
 
 
 class _MyAx(BrandAxes):
-    _brand_methods = ["set_xlabel"]
+    _brand_methods: ClassVar[list[str]] = ["set_xlabel"]
 
     def set_xlabel(self, label):
         self._test_label = label
@@ -54,16 +55,16 @@ class TestConfigure:
 
     def test_validates_brand_methods(self):
         class BadFig(BrandFigure):
-            _brand_methods = ["nonexistent"]
+            _brand_methods: ClassVar[list[str]] = ["nonexistent"]
 
-        with pytest.raises(ValueError, match="nonexistent.*not defined"):
+        with pytest.raises(ValueError, match=r"nonexistent.*not defined"):
             mpl_brandpacker.configure(figure_cls=BadFig)
 
     def test_validates_axes_brand_methods(self):
         class BadAx(BrandAxes):
-            _brand_methods = ["nonexistent"]
+            _brand_methods: ClassVar[list[str]] = ["nonexistent"]
 
-        with pytest.raises(ValueError, match="nonexistent.*not defined"):
+        with pytest.raises(ValueError, match=r"nonexistent.*not defined"):
             mpl_brandpacker.configure(axes_cls=BadAx)
 
     def test_auto_wires_make_ax_on_figure(self):
@@ -95,7 +96,7 @@ class TestPyplotIntegration:
         mpl_brandpacker.configure(figure_cls=_MyFig, axes_cls=_MyAx)
         import mpl_brandpacker.pyplot as bplt
 
-        fig, axes = bplt.subplots(2, 2)
+        _fig, axes = bplt.subplots(2, 2)
         assert all(hasattr(a, "_is_branded") for row in axes for a in row)
         bplt.close("all")
 
@@ -159,7 +160,7 @@ class TestBrandMethodDecorator:
 
     def test_mixed_decorator_and_list(self):
         class MyFig(BrandFigure):
-            _brand_methods = ["set_title"]
+            _brand_methods: ClassVar[list[str]] = ["set_title"]
 
             def set_title(self, title):
                 self._test_title = title
@@ -173,7 +174,7 @@ class TestBrandMethodDecorator:
 
     def test_no_duplicates(self):
         class MyFig(BrandFigure):
-            _brand_methods = ["set_title"]
+            _brand_methods: ClassVar[list[str]] = ["set_title"]
 
             @brand_method
             def set_title(self, title):

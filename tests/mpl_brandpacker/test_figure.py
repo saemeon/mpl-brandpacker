@@ -1,5 +1,7 @@
 """Tests for mpl_brandpacker.figure."""
 
+from typing import ClassVar
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -15,7 +17,7 @@ class TestBrandFigure:
 
     def test_subclass(self):
         class MyFig(BrandFigure):
-            _brand_methods = ["set_title"]
+            _brand_methods: ClassVar[list[str]] = ["set_title"]
 
             def set_title(self, title):
                 self._test_title = title
@@ -26,7 +28,7 @@ class TestBrandFigure:
 class TestPatchFigure:
     def test_patches_methods(self):
         class MyFig(BrandFigure):
-            _brand_methods = ["set_title"]
+            _brand_methods: ClassVar[list[str]] = ["set_title"]
 
             def set_title(self, title):
                 self._test_title = title
@@ -56,7 +58,7 @@ class TestPatchFigure:
         call_count = 0
 
         class MyFig(BrandFigure):
-            _brand_methods = ["set_title"]
+            _brand_methods: ClassVar[list[str]] = ["set_title"]
 
             def set_title(self, title):
                 nonlocal call_count
@@ -71,7 +73,7 @@ class TestPatchFigure:
 
     def test_extra_patches(self):
         class MyFig(BrandFigure):
-            _brand_methods = ["set_title"]
+            _brand_methods: ClassVar[list[str]] = ["set_title"]
 
             def set_title(self, title):
                 self._test_title = title
@@ -86,7 +88,7 @@ class TestPatchFigure:
 class TestAxesWrapping:
     def _setup(self):
         class MyFig(BrandFigure):
-            _brand_methods = []
+            _brand_methods: ClassVar[list[str]] = []
 
         def make_ax(ax, **kw):
             ax._test_patched = True

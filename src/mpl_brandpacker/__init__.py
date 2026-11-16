@@ -89,13 +89,13 @@ from mpl_brandpacker.sizes import FigsizesBase, SizesBase
 from mpl_brandpacker.utils import PrintableEnum
 
 __all__ = [
-    "configure",
-    "reset",
-    "brand_method",
-    "BrandFigure",
     "BrandAxes",
+    "BrandFigure",
     "ColorsBase",
     "FigsizesBase",
-    "SizesBase",
     "PrintableEnum",
+    "SizesBase",
+    "brand_method",
+    "configure",
+    "reset",
 ]

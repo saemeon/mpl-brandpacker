@@ -26,6 +26,8 @@ Example::
 from __future__ import annotations
 
 import functools
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 from matplotlib.axes import Axes
 
@@ -50,11 +52,12 @@ class BrandAxes(Axes):
     - ``ax.mpl.set_xlabel("X")`` calls original matplotlib Axes.set_xlabel
     """
 
-    _brand_methods: list[str] = []
-    _brand_extra_patches: dict[str, str] = {}
+    _brand_methods: ClassVar[list[str]] = []
+    _brand_extra_patches: ClassVar[dict[str, str]] = {}
     mpl: Axes  # MethodProxy at runtime, typed as Axes for IDE
 
-    def __init_subclass__(cls, **kwargs):
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        """Merge listed and ``@brand_method``-decorated methods into the class."""
         super().__init_subclass__(**kwargs)
         decorated, extra_patches = collect_brand_methods(cls)
         explicit = list(cls.__dict__.get("_brand_methods", []))
@@ -68,18 +71,18 @@ class BrandAxes(Axes):
 
 
 def patch_axes(
-    ax,
+    ax: Axes,
     brand_cls: type,
     *,
     methods: list[str] | None = None,
-    style_fn=None,
+    style_fn: Callable | None = None,
     extra_patches: dict[str, str] | None = None,
     proxy_attr: str = "mpl",
     marker_attr: str = "_is_branded",
-    twinx_fn=None,
-    twiny_fn=None,
+    twinx_fn: Callable | None = None,
+    twiny_fn: Callable | None = None,
     patch_legend: bool = True,
-    **style_kwargs,
+    **style_kwargs: Any,
 ) -> None:
     """Bind brand methods onto a matplotlib Axes.
 

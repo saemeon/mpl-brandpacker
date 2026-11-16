@@ -1,5 +1,7 @@
 """Brand sizes — figure dimensions, font sizes, and scalers."""
 
+from typing import ClassVar
+
 from mpl_brandpacker import FigsizesBase, SizesBase
 from mpl_brandpacker.sizes import MM_TO_INCH
 
@@ -21,7 +23,7 @@ class FontSizes(SizesBase):
     body = 8
     footer = 6.5
 
-    _scalers = {
+    _scalers: ClassVar[dict[str, float | tuple[float, list[str] | None]]] = {
         "presentation": 2.0,
         "half": 1.0,
         "full": 1.0,

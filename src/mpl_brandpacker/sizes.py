@@ -32,10 +32,15 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+from collections.abc import Iterator
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import matplotlib.pyplot as plt
 
 from mpl_brandpacker.utils import PrintableEnum
+
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
 
 MM_TO_INCH = 1 / 25.4
 """Multiply mm values by this to get inches."""
@@ -55,7 +60,8 @@ class FigsizesBase(tuple, PrintableEnum):
     Call ``MySizes.plot()`` to display a visual comparison.
     """
 
-    def __new__(cls, value):
+    def __new__(cls, value: tuple[float, float]) -> FigsizesBase:
+        """Validate *value* as a ``(width, height)`` tuple of numbers."""
         if (
             not isinstance(value, tuple)
             or len(value) != 2
@@ -68,7 +74,7 @@ class FigsizesBase(tuple, PrintableEnum):
         return tuple.__new__(cls, value)
 
     @classmethod
-    def plot(cls, figsize=None):
+    def plot(cls, figsize: tuple[float, float] | None = None) -> Figure:
         """Display a visual comparison of all figure sizes."""
         import matplotlib.patches as patches
 
@@ -124,7 +130,7 @@ class _SizesMeta(type):
     :mod:`contextvars`, so concurrent ``scaled()`` calls never collide.
     """
 
-    def __getattribute__(cls, name: str):
+    def __getattribute__(cls, name: str) -> Any:
         # Fast path for private/dunder and known class machinery
         if name.startswith("_") or name in (
             "add_scaler",
@@ -178,9 +184,10 @@ class SizesBase(metaclass=_SizesMeta):
             print(FontSizes.title)   # → 15
     """
 
-    _scalers: dict[str, float | tuple[float, list[str] | None]] = {}
+    _scalers: ClassVar[dict[str, float | tuple[float, list[str] | None]]] = {}
 
-    def __init_subclass__(cls, **kwargs):
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        """Give each subclass its own scaler dict and override context variable."""
         super().__init_subclass__(**kwargs)
         if "_scalers" not in cls.__dict__:
             cls._scalers = dict(getattr(cls, "_scalers", {}))
@@ -211,7 +218,7 @@ class SizesBase(metaclass=_SizesMeta):
 
     @classmethod
     @contextlib.contextmanager
-    def scaled(cls, factor_or_name: str | float):
+    def scaled(cls, factor_or_name: str | float) -> Iterator[None]:
         """Temporarily scale font sizes (thread-safe).
 
         Parameters

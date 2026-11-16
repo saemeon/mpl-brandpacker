@@ -37,11 +37,18 @@ from __future__ import annotations
 
 import importlib
 import sys
+from typing import TYPE_CHECKING
 
 import matplotlib.pyplot
 from matplotlib.pyplot import *  # noqa
 
 from mpl_brandpacker._config import get_make_ax, get_make_fig, is_configured
+
+if TYPE_CHECKING:
+    from typing import Any
+
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 if not is_configured():
     import warnings
@@ -61,7 +68,7 @@ sys.modules["_bp_matplotlib"] = _bp_matplotlib
 import _bp_matplotlib.pyplot  # noqa  # type: ignore[import-not-found]  # ty:ignore[unresolved-import]
 
 
-def _patched_gcf():
+def _patched_gcf() -> Figure:
     """Get the current figure, patch it."""
     fig = matplotlib.pyplot.gcf()  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
     return get_make_fig()(fig)
@@ -70,7 +77,7 @@ def _patched_gcf():
 _bp_matplotlib.pyplot.gcf = _patched_gcf  # type: ignore[attr-defined]
 
 
-def _patched_gca(**kwargs):
+def _patched_gca(**kwargs: Any) -> Axes:
     """Get the current axes, patch it."""
     ax = matplotlib.pyplot.gca(**kwargs)  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
     return get_make_ax()(ax)
@@ -79,7 +86,7 @@ def _patched_gca(**kwargs):
 _bp_matplotlib.pyplot.gca = _patched_gca  # type: ignore[attr-defined]
 
 
-def _patched_figure(*args, **kwargs):
+def _patched_figure(*args: Any, **kwargs: Any) -> Figure:
     """Create a new figure, patch it."""
     fig = matplotlib.pyplot.figure(*args, **kwargs)  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
     return get_make_fig()(fig)

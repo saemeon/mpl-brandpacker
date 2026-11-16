@@ -3,6 +3,10 @@
 Uses Header/Footer helper for layout and FontSizes for sizing.
 """
 
+from typing import Any
+
+from matplotlib.figure import Figure
+
 from mpl_brandpacker import BrandFigure, brand_method
 from mpl_brandpacker.figure import patch_figure
 from my_brand.colors import Colors
@@ -14,7 +18,8 @@ class MyFigure(BrandFigure):
     """Example branded Figure using Header/Footer regions."""
 
     @brand_method
-    def set_title(self, title: str, **kw) -> None:
+    def set_title(self, title: str, **kw: Any) -> None:
+        """Set the title in the header, above the subtitle if one is set."""
         self._brand_title = title
         h = Header.get_or_create(self, height=0.5)
         h.clear()
@@ -32,7 +37,8 @@ class MyFigure(BrandFigure):
             h.text(subtitle, y=0.15, fontsize=FontSizes.subtitle, color=Colors.gray)
 
     @brand_method
-    def set_subtitle(self, subtitle: str, **kw) -> None:
+    def set_subtitle(self, subtitle: str, **kw: Any) -> None:
+        """Set the subtitle in the header, below the title if one is set."""
         self._brand_subtitle = subtitle
         title = getattr(self, "_brand_title", None)
         if title:
@@ -44,7 +50,8 @@ class MyFigure(BrandFigure):
             )
 
     @brand_method
-    def set_sources(self, sources: str, **kw) -> None:
+    def set_sources(self, sources: str, **kw: Any) -> None:
+        """Set the sources line in the footer, next to the footnote if one is set."""
         self._brand_sources = sources
         f = Footer.get_or_create(self, height=0.25)
         f.clear()
@@ -67,7 +74,8 @@ class MyFigure(BrandFigure):
             )
 
     @brand_method
-    def set_footnote(self, footnote: str, **kw) -> None:
+    def set_footnote(self, footnote: str, **kw: Any) -> None:
+        """Set the footnote at the right of the footer."""
         self._brand_footnote = footnote
         sources = getattr(self, "_brand_sources", None)
         if sources:
@@ -85,7 +93,7 @@ class MyFigure(BrandFigure):
             )
 
 
-def make_fig(fig):
+def make_fig(fig: Figure) -> Figure:
     """Patch a plain Figure with MyFigure methods."""
     from my_brand.axes import make_ax
 

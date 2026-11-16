@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 
 def _patched_generate(self: pd_mpl.core.MPLPlot) -> None:
-    """Replacement for MPLPlot.generate that applies brand styling."""
+    """Generate the pandas plot like MPLPlot.generate, with brand styling."""
     from mpl_brandpacker.utils import separate_kwargs
 
     make_fig = get_make_fig()
