@@ -15,3 +15,9 @@ Toolkit item "Tooling baseline".
 - `uv.lock` committed (no longer ignored).
 - ruff: `ANN401` ignored (owner), `D417`; 244 → 0 errors (annotations, `ClassVar`, docstrings; both template copies stay identical).
 - Tests run in copies outside the repo, before (main) and after (branch): 90 passed → 90 passed.
+
+## [2026-11-16] done | pyplot imports importlib.util
+`src/mpl_brandpacker/pyplot.py` used `importlib.util` after only `import importlib`. It worked because matplotlib imports `importlib.util` first; the order is not guaranteed. Now `import importlib.util`, and the two `ty:ignore[possibly-missing-submodule]` comments are gone. Fixed on the owner's decision.
+- Regression test `tests/test_importlib_util.py` (static: every module that uses `importlib.util` imports it): failed before the fix, passes after. A subprocess import test does not fail on Python 3.13 or 3.15, because matplotlib loads `importlib.util` before the line runs.
+- Tests in a copy: 91 passed (90 before, plus the new one).
+
