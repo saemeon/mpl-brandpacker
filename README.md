@@ -118,7 +118,7 @@ brand = mbp.Brand(
 By default, the header holds the title and the subtitle, and the footer the footnote and the source line. For another header, list its rows from top to bottom:
 
 ```python
-from mpl_brandpacker import mplfigurekit as mfk
+import mplfigurekit as mfk
 
 brand = mbp.Brand(
     ...,
@@ -194,32 +194,4 @@ Further rcParams go into `mbp.Brand(..., rc={"lines.linewidth": 2})`.
 
 ## Header and footer for any figure
 
-`mplfigurekit` puts a title, a subtitle, a footnote and a source line on a figure, and fits the axes between them. It needs no `Brand`.
-
-```python
-import seaborn as sns
-from mpl_brandpacker import mplfigurekit as mfk
-
-ax = sns.heatmap([[1, 2], [3, 4]])
-mfk.apply(ax)  # gives the existing figure the kit's class
-ax.figure.set_title("Quarterly revenue")
-ax.figure.set_subtitle("In CHF million")
-ax.figure.set_source("Annual report")
-```
-
-For a house style, subclass its classes, and use them for new figures too:
-
-```python
-class Axes(mfk.Axes):
-    def set_style(self):  # runs once for each axes
-        self.spines[["top", "right"]].set_visible(False)
-
-
-class Figure(mfk.Figure):
-    axes_class = Axes
-    theme = mfk.Theme(title={"color": "#1a5276"})
-
-
-fig, ax = plt.subplots(FigureClass=Figure)  # a new figure
-mfk.apply(other_fig, Figure)  # an existing one
-```
+The header and the footer come from [mplfigurekit](https://github.com/saemeon/mplfigurekit), a package of its own. It works on any matplotlib figure and needs no `Brand`.

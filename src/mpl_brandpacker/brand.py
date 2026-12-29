@@ -28,6 +28,7 @@ import matplotlib as mpl
 import matplotlib.axes
 import matplotlib.figure
 import matplotlib.table
+import mplfigurekit as mfk
 import pandas as pd
 from cycler import cycler
 from matplotlib import font_manager
@@ -37,7 +38,6 @@ from matplotlib.text import Text
 from PIL import UnidentifiedImageError
 
 from mpl_brandpacker import _activation
-from mpl_brandpacker import mplfigurekit as mfk
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -96,7 +96,7 @@ class Axes(mfk.Axes):
         them. This is for an axes that exists before the brand is applied, or that is
         made while the rcParams are not those of the brand.
         """
-        if cast("Any", self)._mfk_is_new and _activation.is_in_force(self.brand):
+        if not self.adopted and _activation.is_in_force(self.brand):
             return
         rc = self.brand.rcparams
         self.tick_params(
@@ -213,8 +213,7 @@ class Figure(mfk.Figure):
 
     def get_suptitle(self) -> str:
         """Return the title."""
-        title = self._brand_texts().get("title")
-        return title.get_text() if title else ""
+        return self.get_text("title")
 
 
 _POSITION = ("x", "y", "loc", "pad", "ha", "horizontalalignment", "va")

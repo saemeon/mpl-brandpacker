@@ -16,6 +16,7 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "matplotlib>=3.11",
+    "mplfigurekit",
     "pandas>=2.2.3",
 ]
 
@@ -44,6 +45,9 @@ dev = [
 [build-system]
 requires = ["setuptools>=61.0", "wheel", "setuptools-scm>=8.0"]
 build-backend = "setuptools.build_meta"
+
+[tool.uv.sources]
+mplfigurekit = { path = "../mplfigurekit", editable = true }
 
 [tool.setuptools_scm]
 version_scheme = "post-release"

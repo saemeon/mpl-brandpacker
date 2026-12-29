@@ -22,15 +22,17 @@ this version: write a new brand file with `python -m mpl_brandpacker.create_bran
   breaks long titles and notes into lines.
 - `Brand(header=..., footer=...)` lists the rows of the header and the footer: texts,
   also with names of your own, the logo, the legend of the figure and lines, above each
-  other or in columns (`mfk.Row`, `mfk.Col`). `mfk.Text("title", weight="normal")` has the look of a text;
-  `spacing` and `align_axes` set the distances.
+  other or in columns (`mfk.Row`, `mfk.Col`).
+  `mfk.Text("title", weight="normal")` has the look of a text; `spacing` and
+  `align_axes` set the distances.
 - `brand.scaled(1.5)`: all but the figure size larger, e.g. for slides.
 - `fig.header.transform` and `fig.footer.transform`, to draw on the header and the footer.
 - A warning if a text of the header or the footer has too little room.
 - `Figure` and `Axes`: real matplotlib classes, to subclass for more than values.
-- `mpl_brandpacker.mplfigurekit`: title, subtitle, footnote and source line for new
-  figures and for figures of pandas, seaborn and other tools. The axes, their labels,
-  a suptitle and figure legends are fitted between them.
+- The dependency [mplfigurekit](https://github.com/saemeon/mplfigurekit): title,
+  subtitle, footnote and source line for new figures and for figures of pandas, seaborn
+  and other tools. The axes, their labels, a suptitle and figure legends are fitted
+  between them.
 
 ### Changed
 

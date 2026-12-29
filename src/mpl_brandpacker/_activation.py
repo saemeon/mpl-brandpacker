@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 import matplotlib as mpl
 import matplotlib.pyplot as mpl_pyplot
-
-from mpl_brandpacker import mplfigurekit as mfk
+import mplfigurekit as mfk
 
 if TYPE_CHECKING:
     from types import ModuleType

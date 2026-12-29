@@ -37,7 +37,7 @@ brand = mbp.Brand(
     # Distances around the title and the notes, in points.
     spacing={"margin": 10, "gap": 3, "pad": 8},
     # The header from top to bottom, if it should hold more; `mfk` is
-    # `mpl_brandpacker.mplfigurekit`:
+    # `mplfigurekit`:
     # header=[
     #     mfk.Row(["title", mfk.Col("date", align="right")]),
     #     "subtitle",

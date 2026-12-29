@@ -134,3 +134,6 @@ Goal (owner): brandpacker only packs values and applies them; the kit becomes a 
 - Unlike Bootstrap, a column without a width can become wider than its equal share, if the others have spare room. Else a title would break beside a short date.
 - Words agree with mpltablekit: `align` is horizontal, `va` vertical, `transform` for free drawing, `pad` in points.
 - Plan (owner): mpltablekit can later use the figure kit for the title, the notes and the source around a table. One more reason for a package of its own.
+
+## [2026-12-29] decision | The figure kit is a package of its own
+`mplfigurekit` moved to `~/Git/mplfigurekit` (owner), a dependency here. Hard cut: `import mplfigurekit as mfk` replaces `from mpl_brandpacker import mplfigurekit as mfk`. The names of the last open point are public there: `Figure.get_text`, `Axes.adopted`, `Figure.update_layout`. Before a push or a release here, the kit needs its own release, and the path source in `pyproject.toml` goes.

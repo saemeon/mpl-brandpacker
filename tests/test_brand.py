@@ -11,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.axes
 import matplotlib.figure
 import matplotlib.pyplot as mpl_plt
+import mplfigurekit as mfk
 import numpy as np
 import pandas as pd
 import pytest
@@ -18,7 +19,6 @@ from matplotlib.colors import to_hex
 from matplotlib.pyplot import subplots as imported_earlier
 
 import mpl_brandpacker as mbp
-from mpl_brandpacker import mplfigurekit as mfk
 
 GREEN, ORANGE = "#0b6e4f", "#e07a1f"
 VALUES = {
