@@ -1,5 +1,5 @@
-import mpl_brandpacker
+import mplbrandkit
 
 
 def test_import():
-    assert mpl_brandpacker
+    assert mplbrandkit

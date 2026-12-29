@@ -51,17 +51,17 @@ run("script.py")
 # %%
 # One run with the brand
 # ----------------------
-# ``python -m mpl_brandpacker run --brand acme.py script.py``
+# ``python -m mplbrandkit run --brand acme.py script.py``
 
-run("-m", "mpl_brandpacker", "run", "--brand", "acme.py", "script.py")
+run("-m", "mplbrandkit", "run", "--brand", "acme.py", "script.py")
 
 # %%
 # All scripts and notebooks of a folder
 # -------------------------------------
-# ``python -m mpl_brandpacker autoload acme.py`` writes a ``matplotlibrc``. Then
+# ``python -m mplbrandkit autoload acme.py`` writes a ``matplotlibrc``. Then
 # ``python script.py`` has the brand.
 
-command = [sys.executable, "-m", "mpl_brandpacker", "autoload", "acme.py"]
+command = [sys.executable, "-m", "mplbrandkit", "autoload", "acme.py"]
 subprocess.run(command, cwd=folder, check=True)
 
 run("script.py")

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-from mpl_brandpacker.brand import Brand
+from mplbrandkit.brand import Brand
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -65,7 +65,7 @@ def _load_file(path: Path) -> ModuleType:
     # name may belong to another module that the script needs.
     name = path.stem
     if loaded is not None or not _is_free(name, path):
-        name = f"_mpl_brandpacker_{name}"
+        name = f"_mplbrandkit_{name}"
     spec = cast("Any", importlib.util.spec_from_file_location(name, path))
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module

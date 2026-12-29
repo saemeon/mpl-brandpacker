@@ -1,22 +1,22 @@
 # Changelog
 
-All notable changes to mpl-brandpacker are documented here. The format is
+All notable changes to mplbrandkit are documented here. The format is
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 A brand is now one Python file of values. Brand packages made for 0.1 do not work with
-this version: write a new brand file with `python -m mpl_brandpacker.create_brand`.
+this version: write a new brand file with `python -m mplbrandkit.create_brand`.
 
 ### Added
 
 - `Brand`: a brand as one Python file of values, for charts and tables. Use it with
   `brand.pyplot()`, with `brand.activate()` for every pyplot figure (also of pandas,
   seaborn and unchanged code), or with `brand.apply(fig)` for an existing figure.
-- `python -m mpl_brandpacker run --brand acme.py script.py` runs a script with a brand,
+- `python -m mplbrandkit run --brand acme.py script.py` runs a script with a brand,
   without a change of the script.
-- `python -m mpl_brandpacker autoload acme.py` writes a `matplotlibrc`, so that all
+- `python -m mplbrandkit autoload acme.py` writes a `matplotlibrc`, so that all
   scripts and notebooks of a folder have the brand.
 - `Brand(logo=...)` puts a logo into the header or the footer, and `Brand(wrap=True)`
   breaks long titles and notes into lines.
@@ -44,6 +44,8 @@ this version: write a new brand file with `python -m mpl_brandpacker.create_bran
 
 ### Changed
 
+- The package is now called mplbrandkit; it was mpl-brandpacker. Install `mplbrandkit` and
+  write `import mplbrandkit as mbk`.
 - `create_brand` writes one file, `<name>.py`, instead of a package. Its options
   `--output`, `--author`, `--email` and `--description` are gone; `--folder` is new.
 - Needs Python 3.13, matplotlib 3.11 and pandas 2.2.3 or newer.
@@ -75,5 +77,5 @@ Existing brand packages run without changes.
 
 - The demo of the brand template ran into an error at its first chart.
 
-[Unreleased]: https://github.com/saemeon/mpl-brandpacker/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/saemeon/mpl-brandpacker/compare/v0.0.2...v0.1.0
+[Unreleased]: https://github.com/saemeon/mplbrandkit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/saemeon/mplbrandkit/compare/v0.0.2...v0.1.0

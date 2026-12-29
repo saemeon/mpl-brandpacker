@@ -1,4 +1,4 @@
-# mpl-brandpacker
+# mplbrandkit
 
 **Write the design of your organisation as one Python file of values. Your matplotlib charts and tables then have it, also those that pandas or seaborn draw.**
 

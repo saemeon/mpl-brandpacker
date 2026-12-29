@@ -1,12 +1,12 @@
-"""Sphinx configuration for the mpl-brandpacker documentation."""
+"""Sphinx configuration for the mplbrandkit documentation."""
 
 import logging
 from importlib.metadata import version as _version
 
-project = "mpl-brandpacker"
+project = "mplbrandkit"
 author = "Simon Niederberger"
 copyright = "2026, Simon Niederberger"
-release = _version("mpl-brandpacker")
+release = _version("mplbrandkit")
 version = ".".join(release.split(".")[:2])
 
 extensions = [
@@ -40,9 +40,9 @@ sphinx_gallery_conf = {
 }
 
 html_theme = "pydata_sphinx_theme"
-html_title = "mpl-brandpacker"
+html_title = "mplbrandkit"
 html_theme_options = {
-    "github_url": "https://github.com/saemeon/mpl-brandpacker",
+    "github_url": "https://github.com/saemeon/mplbrandkit",
     "navbar_align": "left",
     "show_toc_level": 2,
 }
@@ -55,13 +55,13 @@ llms_txt_description = (
     "Corporate design for matplotlib charts and tables, in one Python file of values"
 )
 llms_txt_details = (
-    "Install with `pip install mpl-brandpacker` and import it as "
-    "`import mpl_brandpacker as mbp`. `python -m mpl_brandpacker.create_brand acme` "
-    "writes `acme.py` with `brand = mbp.Brand(colors=..., cycle=..., font=...)`. "
+    "Install with `pip install mplbrandkit` and import it as "
+    "`import mplbrandkit as mbk`. `python -m mplbrandkit.create_brand acme` "
+    "writes `acme.py` with `brand = mbk.Brand(colors=..., cycle=..., font=...)`. "
     "`plt = brand.pyplot()` is a pyplot with the design: `plt.title`, `plt.subtitle`, "
     "`plt.footnote`, `plt.source` and `plt.table(df)`. `brand.activate()` gives the "
     "design to every pyplot figure, also of pandas and seaborn, and `brand.apply(fig)` "
-    "to an existing one. `python -m mpl_brandpacker autoload acme.py` gives it to all "
+    "to an existing one. `python -m mplbrandkit autoload acme.py` gives it to all "
     "scripts of a folder. `Brand(header=[...], footer=[...])` lists the rows with "
     "`mfk.Row`, `mfk.Col` and `mfk.Text` of mplfigurekit. Distances are in points."
 )

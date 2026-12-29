@@ -1,12 +1,12 @@
 # Contributing
 
-Bug reports, feature requests, and pull requests are welcome on [GitHub](https://github.com/saemeon/mpl-brandpacker/issues).
+Bug reports, feature requests, and pull requests are welcome on [GitHub](https://github.com/saemeon/mplbrandkit/issues).
 
 ## Development setup
 
 ```bash
-git clone https://github.com/saemeon/mpl-brandpacker
-cd mpl-brandpacker
+git clone https://github.com/saemeon/mplbrandkit
+cd mplbrandkit
 uv sync --group dev
 ```
 

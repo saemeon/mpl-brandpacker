@@ -10,7 +10,7 @@ key figures out has no empty room for them.
 import mplfigurekit as mfk
 import numpy as np
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
 # A leaf as the logo; the path of a PNG file works too
 y, x = np.mgrid[-1:1:300j, -1:1:300j]
@@ -22,7 +22,7 @@ logo[..., 3] = (np.hypot(x - 0.45, y - 0.45) < 1.2) & (
 
 number = {"fontsize": 16, "fontweight": "bold", "color": "#0b6e4f"}
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     colors={
         "green": "#0b6e4f",
         "orange": "#d97706",

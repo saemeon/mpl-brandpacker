@@ -1,4 +1,4 @@
-"""Commands: ``python -m mpl_brandpacker run`` and ``... autoload``."""
+"""Commands: ``python -m mplbrandkit run`` and ``... autoload``."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import runpy
 import sys
 from pathlib import Path
 
-from mpl_brandpacker import _load, autoload
+from mplbrandkit import _load, autoload
 
 _BRAND_HELP = "brand file, e.g. acme.py, or module, e.g. acme.design"
 
@@ -18,7 +18,7 @@ def run(spec: str, script: str, args: list[str], *, module: bool = False) -> Non
     Parameters
     ----------
     spec : str
-        A brand file or a module, as in `mpl_brandpacker.autoload.write_rc`.
+        A brand file or a module, as in `mplbrandkit.autoload.write_rc`.
     script : str
         Path of the script, or the name of a module.
     args : list of str
@@ -39,7 +39,7 @@ def run(spec: str, script: str, args: list[str], *, module: bool = False) -> Non
 
 def main() -> None:
     """Run the command that the command line names."""
-    parser = argparse.ArgumentParser(prog="python -m mpl_brandpacker")
+    parser = argparse.ArgumentParser(prog="python -m mplbrandkit")
     commands = parser.add_subparsers(dest="command", required=True)
 
     runner = commands.add_parser("run", help="run a script with a brand")

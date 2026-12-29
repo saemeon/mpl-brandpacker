@@ -9,9 +9,9 @@ legend of its own. Long texts break into lines in their column.
 # %%
 import mplfigurekit as mfk
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     colors={
         "plum": "#6d2e6b",
         "teal": "#2a9d8f",

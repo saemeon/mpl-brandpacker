@@ -3,9 +3,9 @@
 A brand is one Python file::
 
     # acme.py
-    import mpl_brandpacker as mbp
+    import mplbrandkit as mbk
 
-    brand = mbp.Brand(
+    brand = mbk.Brand(
         colors={"primary": "#0b6e4f", "accent": "#e07a1f"},
         cycle=["primary", "accent"],
         font="Georgia",
@@ -37,7 +37,7 @@ from matplotlib.image import imread
 from matplotlib.text import Text
 from PIL import UnidentifiedImageError
 
-from mpl_brandpacker import _activation
+from mplbrandkit import _activation
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -169,7 +169,7 @@ class Axes(mfk.Axes):
         ----------
         cellText : pandas.DataFrame or 2D list of str
             Data. A DataFrame is drawn by ``mpltablekit.table``, which returns its own
-            `Table`; it needs ``pip install "mpl-brandpacker[table]"``.
+            `Table`; it needs ``pip install "mplbrandkit[table]"``.
         *args, **kwargs
             Arguments of `mpltablekit.table` for a DataFrame, else those of
             `matplotlib.axes.Axes.table`.
@@ -179,7 +179,7 @@ class Axes(mfk.Axes):
         try:
             import mpltablekit as mtk
         except ImportError as err:
-            msg = 'a table needs mpltablekit: pip install "mpl-brandpacker[table]"'
+            msg = 'a table needs mpltablekit: pip install "mplbrandkit[table]"'
             raise ImportError(msg) from err
 
         # plt.table() of matplotlib passes the defaults of all its own arguments on
@@ -341,9 +341,9 @@ class Brand:
         if not self.figure_sizes_mm:
             raise ValueError("figure_sizes_mm needs at least one size")
         if not issubclass(self.axes_class, Axes):
-            raise TypeError("axes_class must be a subclass of mpl_brandpacker.Axes")
+            raise TypeError("axes_class must be a subclass of mplbrandkit.Axes")
         if not issubclass(self.figure_class, Figure):
-            raise TypeError("figure_class must be a subclass of mpl_brandpacker.Figure")
+            raise TypeError("figure_class must be a subclass of mplbrandkit.Figure")
         if unknown := set(self.rc) - set(mpl.rcParams):
             raise KeyError(f"rc: not in rcParams: {sorted(unknown)}")
         for file in self.font_files:

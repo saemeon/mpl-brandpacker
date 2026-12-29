@@ -11,10 +11,10 @@ import dataclasses
 
 import acme
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
 
-class Axes(mbp.Axes):
+class Axes(mbk.Axes):
     def shade(self, start, stop, label):
         """Shade a period, with its name at the top."""
         self.axvspan(start, stop, color=self.brand.colors["grid"], lw=0, zorder=0)

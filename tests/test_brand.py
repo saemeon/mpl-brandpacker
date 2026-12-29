@@ -18,7 +18,7 @@ import pytest
 from matplotlib.colors import to_hex
 from matplotlib.pyplot import subplots as imported_earlier
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
 GREEN, ORANGE = "#0b6e4f", "#e07a1f"
 VALUES = {
@@ -31,14 +31,14 @@ VALUES = {
 }
 
 
-class Upper(mbp.Axes):
+class Upper(mbk.Axes):
     def set_xlabel(self, xlabel, *args, **kwargs):
         return super().set_xlabel(xlabel.upper(), *args, **kwargs)
 
 
 @pytest.fixture
 def brand():
-    return mbp.Brand(**VALUES)
+    return mbk.Brand(**VALUES)
 
 
 @pytest.fixture(autouse=True)
@@ -67,7 +67,7 @@ def test_values_become_rcparams(brand):
 
 
 def test_rc_wins_over_the_other_values():
-    brand = mbp.Brand(**VALUES, rc={"axes.grid": False, "lines.linewidth": 3})
+    brand = mbk.Brand(**VALUES, rc={"axes.grid": False, "lines.linewidth": 3})
     assert brand.rcparams["axes.grid"] is False
     assert brand.rcparams["lines.linewidth"] == 3
 
@@ -92,7 +92,7 @@ def test_figsize_is_in_inches(brand):
 )
 def test_a_wrong_value_is_named(change, message):
     with pytest.raises((ValueError, TypeError, KeyError), match=message):
-        mbp.Brand(**{**VALUES, **change})
+        mbk.Brand(**{**VALUES, **change})
 
 
 @pytest.mark.parametrize("table", [False, True])
@@ -100,7 +100,7 @@ def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
     logo = np.zeros((10, 20, 3))
 
     def draw(scale):
-        brand = mbp.Brand(
+        brand = mbk.Brand(
             **VALUES,
             logo=logo,
             header=[
@@ -183,8 +183,8 @@ def by_apply(brand):
 )
 def test_each_way_gives_a_branded_figure(brand, way):
     fig, ax = way(brand)
-    assert isinstance(fig, mbp.Figure)
-    assert isinstance(ax, mbp.Axes)
+    assert isinstance(fig, mbk.Figure)
+    assert isinstance(ax, mbk.Axes)
     assert first_line_color(ax) == GREEN
     assert not ax.spines["top"].get_visible()
     assert ax.yaxis.get_gridlines()[0].get_visible()
@@ -201,7 +201,7 @@ def test_each_way_gives_a_branded_figure(brand, way):
 
 @pytest.mark.parametrize("way", [by_pyplot, by_activate, by_apply])
 def test_own_axes_methods_work_in_each_way(way):
-    brand = mbp.Brand(**VALUES, axes_class=Upper)
+    brand = mbk.Brand(**VALUES, axes_class=Upper)
     _fig, ax = way(brand)
     assert ax.set_xlabel("time").get_text() == "TIME"
     brand.deactivate()
@@ -233,7 +233,7 @@ def test_figures_can_be_copied(brand, way, clone):
     fig.set_title("Title")
     twin = clone(fig)
     twin.savefig(io.BytesIO())
-    assert isinstance(twin.axes[0], mbp.Axes)
+    assert isinstance(twin.axes[0], mbk.Axes)
     assert twin.set_source("Bank").get_text() == "Quelle: Bank"
 
 
@@ -258,9 +258,9 @@ def test_pyplot_has_functions_for_the_texts(brand):
 def test_pyplot_brands_a_current_figure_of_another_tool(brand):
     plt = brand.pyplot()
     ax = pd.DataFrame({"a": [1, 2]}).plot()
-    assert not isinstance(ax.figure, mbp.Figure)
+    assert not isinstance(ax.figure, mbk.Figure)
     plt.title("Title")
-    assert isinstance(ax.figure, mbp.Figure)
+    assert isinstance(ax.figure, mbk.Figure)
     assert ax.figure.texts[0].get_text() == "Title"
 
 
@@ -274,7 +274,7 @@ def test_pyplot_leaves_the_functions_of_matplotlib_alone(brand):
 
 
 def test_two_brands_side_by_side(brand):
-    other = mbp.Brand(**{**VALUES, "source": "Fuente: {}"})
+    other = mbk.Brand(**{**VALUES, "source": "Fuente: {}"})
     first, second = brand.pyplot(), other.pyplot()
     assert first.figure().set_source("X").get_text() == "Quelle: X"
     assert second.figure().set_source("X").get_text() == "Fuente: X"
@@ -288,7 +288,7 @@ def test_two_brands_side_by_side(brand):
 def test_activate_reaches_figures_of_other_tools(brand):
     brand.activate()
     ax = pd.DataFrame({"a": [1, 2]}).plot()
-    assert isinstance(ax.figure, mbp.Figure)
+    assert isinstance(ax.figure, mbk.Figure)
     assert to_hex(ax.lines[0].get_color()) == GREEN
 
 
@@ -316,7 +316,7 @@ def test_activate_keeps_the_title_of_the_axes(brand):
 
 @pytest.fixture
 def panel_brand():
-    brand = mbp.Brand(**VALUES, panel=["title", "axes", "legend"])
+    brand = mbk.Brand(**VALUES, panel=["title", "axes", "legend"])
     yield brand
     brand.deactivate()
 
@@ -371,7 +371,7 @@ def test_deactivate_gives_matplotlib_back(brand):
 
 
 def test_another_brand_replaces_the_active_one(brand):
-    other = mbp.Brand(**{**VALUES, "cycle": ["accent"]})
+    other = mbk.Brand(**{**VALUES, "cycle": ["accent"]})
     brand.activate()
     other.activate()
     assert first_line_color(mpl_plt.subplots()[1]) == ORANGE
@@ -383,7 +383,7 @@ def test_another_brand_replaces_the_active_one(brand):
 def test_pyplot_of_the_active_brand_keeps_it_active(brand):
     brand.activate()
     brand.pyplot()
-    assert isinstance(mpl_plt.figure(), mbp.Figure)
+    assert isinstance(mpl_plt.figure(), mbk.Figure)
 
 
 # --- apply() -----------------------------------------------------------------
@@ -452,7 +452,7 @@ def test_other_tables_stay_those_of_matplotlib(brand):
 @pytest.mark.parametrize("way", [by_pyplot, by_activate, by_apply])
 def test_each_figure_has_the_logo_of_the_brand(tmp_path, way):
     mpl_plt.imsave(tmp_path / "logo.png", np.zeros((10, 20, 3)))
-    brand = mbp.Brand(**VALUES, logo=tmp_path / "logo.png", logo_height_mm=25.4)
+    brand = mbk.Brand(**VALUES, logo=tmp_path / "logo.png", logo_height_mm=25.4)
     fig, _ax = way(brand)
     fig.canvas.draw()
     box = fig.artists[0].get_window_extent()
@@ -463,14 +463,14 @@ def test_each_figure_has_the_logo_of_the_brand(tmp_path, way):
 def test_a_file_that_is_no_image_is_named(tmp_path):
     (tmp_path / "logo.svg").write_text("<svg/>")
     with pytest.raises(ValueError, match=r"logo\.svg"):
-        mbp.Brand(**VALUES, logo=tmp_path / "logo.svg")
+        mbk.Brand(**VALUES, logo=tmp_path / "logo.svg")
     with pytest.raises(FileNotFoundError):
-        mbp.Brand(**VALUES, logo=tmp_path / "missing.png")
+        mbk.Brand(**VALUES, logo=tmp_path / "missing.png")
 
 
 @pytest.mark.parametrize("wrap", [False, True])
 def test_wrap_is_a_choice_of_the_brand(wrap):
-    brand = mbp.Brand(**VALUES, wrap=wrap)
+    brand = mbk.Brand(**VALUES, wrap=wrap)
     fig = brand.pyplot().figure()
     title = fig.set_title("word " * 100)
     fig.canvas.draw()
@@ -499,7 +499,7 @@ def test_settings_after_the_brand_win(brand, way):
 
 
 def test_a_pyplot_uses_the_size_and_fonts_of_its_own_brand(brand):
-    other = mbp.Brand(
+    other = mbk.Brand(
         **{**VALUES, "font": "DejaVu Sans Mono", "figure_sizes_mm": {"s": (127, 127)}}
     )
     first, second = brand.pyplot(), other.pyplot()
@@ -516,7 +516,7 @@ def test_a_pyplot_uses_the_size_and_fonts_of_its_own_brand(brand):
 def test_a_second_brand_replaces_the_fonts_of_the_first(brand):
     brand.activate()
     _fig, ax = mpl_plt.subplots()
-    mbp.Brand(**{**VALUES, "font": "DejaVu Sans Mono"}).apply(ax)
+    mbk.Brand(**{**VALUES, "font": "DejaVu Sans Mono"}).apply(ax)
     assert ax.xaxis.label.get_fontfamily()[0] == "DejaVu Sans Mono"
 
 

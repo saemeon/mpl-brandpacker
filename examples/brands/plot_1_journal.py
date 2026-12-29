@@ -10,9 +10,9 @@ are rows of the header and the footer.
 import mplfigurekit as mfk
 import pandas as pd
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     colors={
         "ink": "#26221d",
         "red": "#9c2f2f",

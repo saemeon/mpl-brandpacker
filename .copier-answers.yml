@@ -10,7 +10,7 @@ description: Generic matplotlib brand/corporate-design framework — patcher, py
 github_user: saemeon
 keywords: ''
 license: MIT
-module_name: mpl_brandpacker
-package_name: mpl-brandpacker
+module_name: mplbrandkit
+package_name: mplbrandkit
 python_min: '3.13'
 use_docs: true

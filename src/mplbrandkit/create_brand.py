@@ -2,7 +2,7 @@
 
 Usage::
 
-    python -m mpl_brandpacker.create_brand acme
+    python -m mplbrandkit.create_brand acme
 """
 
 from __future__ import annotations

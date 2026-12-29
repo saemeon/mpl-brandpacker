@@ -8,18 +8,18 @@ import matplotlib as mpl
 import pytest
 from cycler import cycler
 
-import mpl_brandpacker as mbp
-from mpl_brandpacker import autoload
+import mplbrandkit as mbk
+from mplbrandkit import autoload
 
 BRAND = """
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     colors={"primary": "#0b6e4f"},
     cycle=["primary", "red"],
     figure_sizes_mm={"full": (254, 127)},
 )
-other = mbp.Brand(colors={}, cycle=["#111111"])
+other = mbk.Brand(colors={}, cycle=["#111111"])
 """
 SCRIPT = """
 import sys
@@ -31,9 +31,9 @@ line, = ax.plot([1, 2])
 print(sys.argv[1:], __name__)
 print(type(fig).__module__, to_hex(line.get_color()), *fig.get_size_inches())
 """
-BRANDED = "mpl_brandpacker.brand #0b6e4f 10.0 5.0"
-AUTOLOAD = ("-m", "mpl_brandpacker", "autoload")
-RUN = ("-m", "mpl_brandpacker", "run", "--brand")
+BRANDED = "mplbrandkit.brand #0b6e4f 10.0 5.0"
+AUTOLOAD = ("-m", "mplbrandkit", "autoload")
+RUN = ("-m", "mplbrandkit", "run", "--brand")
 
 
 def python(folder, *args, **env):
@@ -235,7 +235,7 @@ def test_the_file_has_every_value(tmp_path):
         "savefig.bbox": "tight",
         "axes.prop_cycle": cycler(color=["#ff0000", "b"], linestyle=["-", ":"]),
     }
-    brand = mbp.Brand(colors={}, cycle=["red"], font="Font With Spaces", rc=rc)
+    brand = mbk.Brand(colors={}, cycle=["red"], font="Font With Spaces", rc=rc)
     path = tmp_path / "matplotlibrc"
     path.write_text(autoload._format_block(brand, "acme.py"))
     read = mpl.rc_params_from_file(path, use_default_template=False)
@@ -251,7 +251,7 @@ def test_the_file_has_every_value(tmp_path):
 
 
 def test_a_value_that_does_not_fit_is_named():
-    brand = mbp.Brand(colors={}, cycle=["red"], font="One, Two")
+    brand = mbk.Brand(colors={}, cycle=["red"], font="One, Two")
     with pytest.raises(ValueError, match=r"font\.family"):
         autoload._format_block(brand, "acme.py")
 
@@ -259,10 +259,10 @@ def test_a_value_that_does_not_fit_is_named():
 def test_the_file_is_the_same_in_each_process(folder):
     # a cycler keeps its keys in a set, whose order depends on the hash seed
     code = (
-        "import mpl_brandpacker as mbp; from cycler import cycler\n"
-        "from mpl_brandpacker import autoload\n"
+        "import mplbrandkit as mbk; from cycler import cycler\n"
+        "from mplbrandkit import autoload\n"
         "c = cycler(color=['r', 'b'], linestyle=['-', ':'], linewidth=[1, 2])\n"
-        "b = mbp.Brand(colors={}, cycle=['r'], rc={'axes.prop_cycle': c})\n"
+        "b = mbk.Brand(colors={}, cycle=['r'], rc={'axes.prop_cycle': c})\n"
         "print(autoload._format_block(b, 'acme.py'))"
     )
     results = [python(folder, "-c", code, PYTHONHASHSEED=str(i)) for i in range(5)]

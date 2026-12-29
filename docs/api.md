@@ -1,9 +1,9 @@
 # API reference
 
-`Brand`, `Axes` and `Figure` are importable from `mpl_brandpacker`.
+`Brand`, `Axes` and `Figure` are importable from `mplbrandkit`.
 
 ```{eval-rst}
-.. currentmodule:: mpl_brandpacker
+.. currentmodule:: mplbrandkit
 ```
 
 ## Brand
@@ -26,9 +26,9 @@
 
 ## Files
 
-`python -m mpl_brandpacker.create_brand` and `python -m mpl_brandpacker autoload` call these two.
+`python -m mplbrandkit.create_brand` and `python -m mplbrandkit autoload` call these two.
 
 ```{eval-rst}
-.. autofunction:: mpl_brandpacker.create_brand.create_brand
-.. autofunction:: mpl_brandpacker.autoload.write_rc
+.. autofunction:: mplbrandkit.create_brand.create_brand
+.. autofunction:: mplbrandkit.autoload.write_rc
 ```

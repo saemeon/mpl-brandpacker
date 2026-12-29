@@ -1,5 +1,5 @@
 [project]
-name = "mpl-brandpacker"
+name = "mplbrandkit"
 dynamic = ["version"]
 description = "Corporate design for matplotlib charts and tables, in one Python file of values"
 keywords = ["matplotlib", "corporate", "design", "brand", "framework"]
@@ -24,8 +24,8 @@ dependencies = [
 table = ["mpltablekit>=0.4"]
 
 [project.urls]
-Homepage = "https://saemeon.github.io/mpl-brandpacker/"
-Repository = "https://github.com/saemeon/mpl-brandpacker"
+Homepage = "https://saemeon.github.io/mplbrandkit/"
+Repository = "https://github.com/saemeon/mplbrandkit"
 
 [dependency-groups]
 test = [
@@ -58,20 +58,20 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools_scm]
 version_scheme = "post-release"
 local_scheme = "no-local-version"
-write_to = "src/mpl_brandpacker/_version.py"
+write_to = "src/mplbrandkit/_version.py"
 
 [tool.setuptools.dynamic]
-version = { attr = "mpl_brandpacker._version.__version__" }
+version = { attr = "mplbrandkit._version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-mpl_brandpacker = ["py.typed"]
+mplbrandkit = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=src/mpl_brandpacker --cov-report=term-missing"
+addopts = "--cov=src/mplbrandkit --cov-report=term-missing"
 
 [tool.ty.src]
 include = ["src"]

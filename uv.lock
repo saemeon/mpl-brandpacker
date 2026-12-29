@@ -549,7 +549,7 @@ wheels = [
 ]
 
 [[package]]
-name = "mpl-brandpacker"
+name = "mplbrandkit"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },

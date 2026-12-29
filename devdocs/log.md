@@ -171,3 +171,7 @@ As in mplfigurekit and mpltablekit (owner): pydata theme, numpydoc, sphinx-galle
 - The first page and the guide include the README, so there is one text. The API page lists the names by hand.
 - No versioned docs any more (mike is gone): the site shows `main`, as for the two kits. GitHub Pages must be set to the workflow (`build_type=workflow`); the branch `documentation` is then unused.
 - pytemplate still has mkdocs, so `copier update` brings its files back. Drop them.
+
+## [2026-12-29] decision | Renamed to mplbrandkit
+Owner: the project, the package and the import are `mplbrandkit` (`import mplbrandkit as mbk`), in line with mplfigurekit and mpltablekit. It was `mpl-brandpacker`, `import mpl_brandpacker as mbp`. Hard cut, no package under the old import name. Older entries here and the 0.1.0 section of the changelog keep the old name.
+- The hook path of `autoload` changed too, `mplbrandkit.autoload:brand_new_figure`. That was still free: `autoload` was in no release.

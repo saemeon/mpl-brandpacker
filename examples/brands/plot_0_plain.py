@@ -9,9 +9,9 @@ the default look.
 # %%
 import pandas as pd
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     colors={
         "primary": "#1f4e79",
         "accent": "#d97706",

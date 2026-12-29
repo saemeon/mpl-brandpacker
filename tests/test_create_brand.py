@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from mpl_brandpacker.create_brand import create_brand
+from mplbrandkit.create_brand import create_brand
 
 
 def run(folder, *args):
@@ -52,7 +52,7 @@ def test_an_existing_file_is_kept(tmp_path):
 
 
 def test_the_command_writes_the_file_or_says_why_not(tmp_path):
-    command = ["-m", "mpl_brandpacker.create_brand"]
+    command = ["-m", "mplbrandkit.create_brand"]
     assert run(tmp_path, *command, "acme").returncode == 0
     assert (tmp_path / "acme.py").exists()
     result = run(tmp_path, *command, "class")

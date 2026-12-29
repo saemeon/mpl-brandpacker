@@ -20,16 +20,16 @@ from cycler import Cycler
 from matplotlib import rcsetup
 from matplotlib.colors import to_hex, to_rgba
 
-from mpl_brandpacker import _activation, _load
+from mplbrandkit import _activation, _load
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
 
-    from mpl_brandpacker.brand import Brand
+    from mplbrandkit.brand import Brand
 
 _HOOK = f"{__name__}:brand_new_figure"
 _BLOCK = re.compile(
-    r"^# >>> mpl_brandpacker: (?P<spec>.+) >>>\n.*?^# <<< mpl_brandpacker <<<\n",
+    r"^# >>> mplbrandkit: (?P<spec>.+) >>>\n.*?^# <<< mplbrandkit <<<\n",
     re.DOTALL | re.MULTILINE,
 )
 
@@ -66,7 +66,7 @@ def write_rc(spec: str, folder: str | Path = ".") -> Path:
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     if text and not _BLOCK.search(text):
         raise FileExistsError(
-            f"{path} exists and is not from mpl_brandpacker. Move its values into "
+            f"{path} exists and is not from mplbrandkit. Move its values into "
             "`rc` of the brand, and remove it."
         )
     new = _BLOCK.sub(lambda _: block, text) if text else block
@@ -101,7 +101,7 @@ def _brand_of_rc() -> Brand | None:
     if match[0] != _format_block(brand, spec):
         warnings.warn(
             f"The brand {spec} changed after {path} was written. Write it again: "
-            "python -m mpl_brandpacker autoload",
+            "python -m mplbrandkit autoload",
             stacklevel=2,
         )
     return brand
@@ -111,11 +111,11 @@ def _format_block(brand: Brand, spec: str) -> str:
     rcparams = dict(brand.rcparams)
     rcparams["figure.hooks"] = [*rcparams.get("figure.hooks", []), _HOOK]
     lines = [
-        f"# >>> mpl_brandpacker: {spec} >>>",
-        "# Written by `python -m mpl_brandpacker autoload`. Run it again after a",
+        f"# >>> mplbrandkit: {spec} >>>",
+        "# Written by `python -m mplbrandkit autoload`. Run it again after a",
         "# change of the brand; do not edit these lines.",
         *(f"{key}: {_format_value(value)}" for key, value in rcparams.items()),
-        "# <<< mpl_brandpacker <<<",
+        "# <<< mplbrandkit <<<",
     ]
     block = "\n".join(lines) + "\n"
     _check(block, rcparams)

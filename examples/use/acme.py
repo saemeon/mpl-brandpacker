@@ -1,8 +1,8 @@
 """Design of Acme, the brand of the examples in this folder."""
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     colors={
         "primary": "#1f4e79",
         "accent": "#d97706",

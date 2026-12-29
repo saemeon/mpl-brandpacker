@@ -11,9 +11,9 @@ In a script::
     plt = brand.pyplot()  # or brand.activate(), for all figures of matplotlib.pyplot
 """
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     # "text", "muted" and "grid" colour the texts, the notes and the grid lines. The
     # other names are free.
     colors={
@@ -72,7 +72,7 @@ def demo() -> None:
         index=pd.Index(["North", "South", "Total"], name="Region"),
     )
     plt.figure(figsize=(6.3, 2.4))
-    table = plt.table(sales)  # needs: pip install "mpl-brandpacker[table]"
+    table = plt.table(sales)  # needs: pip install "mplbrandkit[table]"
     table.rows[["Total"]].bold()
     plt.title("Sales by region")
     plt.subtitle("In CHF million")

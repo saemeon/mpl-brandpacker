@@ -8,13 +8,13 @@ import matplotlib.figure
 import mplfigurekit as mfk
 import pytest
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
 VALUES = {"colors": {"primary": "green"}, "cycle": ["primary"]}
 
 
 def test_a_brand_has_rows_texts_and_distances():
-    brand = mbp.Brand(
+    brand = mbk.Brand(
         **VALUES,
         header=[
             mfk.Row(
@@ -56,7 +56,7 @@ def test_a_brand_has_rows_texts_and_distances():
 )
 def test_a_wrong_value_in_a_brand_fails_at_once(values):
     with pytest.raises(ValueError, match=r"margins|scale|body|panel|within"):
-        mbp.Brand(**VALUES, **values)
+        mbk.Brand(**VALUES, **values)
 
 
 # a page of 360 x 216 points
@@ -65,7 +65,7 @@ SMALL = {**VALUES, "figure_sizes_mm": {"full": (127, 76.2)}}
 
 def draw_small(**values):
     """Draw a chart of a brand with *values*; return it and its pixels per point."""
-    brand = mbp.Brand(**SMALL, **values)
+    brand = mbk.Brand(**SMALL, **values)
     fig, ax = brand.pyplot().subplots()
     brand.deactivate()
     ax.set(xticks=[], yticks=[])
@@ -118,7 +118,7 @@ def test_a_brand_says_where_the_header_starts(within):
     ],
 )
 def test_legends_and_line_labels_have_one_size_scaled_once(values, size, scale):
-    brand = mbp.Brand(**VALUES, **values, scale=scale)
+    brand = mbk.Brand(**VALUES, **values, scale=scale)
     _, ax = brand.pyplot().subplots()
     ax.plot([1, 2], label="line")
     texts = [*ax.legend().get_texts(), *ax.line_label().texts]
@@ -128,7 +128,7 @@ def test_legends_and_line_labels_have_one_size_scaled_once(values, size, scale):
 
 @pytest.mark.parametrize("panel", [None, ["axes", "legend"]])
 def test_a_brand_has_the_look_of_its_legends(panel):
-    brand = mbp.Brand(**VALUES, panel=panel, legend={"title": "Key"})
+    brand = mbk.Brand(**VALUES, panel=panel, legend={"title": "Key"})
     _, ax = brand.pyplot().subplots()
     ax.bar([1, 2], [1, 2], label="bar")
     legend = ax.legend()
@@ -139,7 +139,7 @@ def test_a_brand_has_the_look_of_its_legends(panel):
 @pytest.mark.parametrize("scale", [1, 2])
 @pytest.mark.parametrize("name", ["pyplot", "apply"])
 def test_a_named_font_size_is_relative_to_the_body_of_the_brand(name, scale):
-    brand = mbp.Brand(
+    brand = mbk.Brand(
         **VALUES,
         font_sizes={"body": 9},
         legend={"fontsize": "small"},
@@ -174,7 +174,7 @@ def test_a_named_font_size_is_relative_to_the_body_of_the_brand(name, scale):
 def test_the_title_of_an_axes_looks_the_same_in_a_panel(
     panel, rc, size, weight, color, scale
 ):
-    brand = mbp.Brand(
+    brand = mbk.Brand(
         colors={"text": "navy"},
         cycle=["green"],
         font_sizes={"body": 8},
@@ -193,7 +193,7 @@ def test_the_title_of_an_axes_looks_the_same_in_a_panel(
 
 def test_words_have_a_look_of_their_own():
     bold = {"fontweight": "bold"}
-    brand = mbp.Brand(**VALUES, source=[("Source:", bold), " {}"])
+    brand = mbk.Brand(**VALUES, source=[("Source:", bold), " {}"])
     plt = brand.pyplot()
     fig = plt.figure()
     made = {

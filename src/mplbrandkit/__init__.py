@@ -5,6 +5,6 @@ subclass for more than values. The header and the footer come from the
 package `mplfigurekit`.
 """
 
-from mpl_brandpacker.brand import Axes, Brand, Figure
+from mplbrandkit.brand import Axes, Brand, Figure
 
 __all__ = ["Axes", "Brand", "Figure"]

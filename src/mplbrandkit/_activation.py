@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from matplotlib.figure import Figure
 
-    from mpl_brandpacker.brand import Brand, _Content
+    from mplbrandkit.brand import Brand, _Content
 
 # matplotlib calls the functions in this rcParam with each new figure of pyplot
 _HOOKS = "figure.hooks"
@@ -29,7 +29,7 @@ _HOOK = f"{__name__}:brand_new_figure"
 _active: Brand | None = None
 # Brand whose values the rcParams have
 _in_force: Brand | None = None
-# Brand of the matplotlibrc, set by `mpl_brandpacker.autoload`
+# Brand of the matplotlibrc, set by `mplbrandkit.autoload`
 autoloaded: Brand | None = None
 # rcParams before the brand changed them
 _previous: dict[str, Any] = {}
@@ -75,7 +75,7 @@ def make_pyplot(brand: Brand) -> ModuleType:
     # The functions of pyplot look up `figure` and `gcf` in their own module, so
     # replacing these two there reaches `subplots`, `plot` and all others. Inside the
     # matplotlib package, the relative imports of the copy find matplotlib's modules.
-    name = "matplotlib._mpl_brandpacker_pyplot"
+    name = "matplotlib._mplbrandkit_pyplot"
     spec = cast(
         "Any", importlib.util.spec_from_file_location(name, mpl_pyplot.__file__)
     )
@@ -125,7 +125,7 @@ def brand_plain(brand: Brand, fig: Figure) -> Figure:
     """Apply *brand* to *fig*, unless it is already a figure of the kit.
 
     An empty figure of another brand counts as plain: that brand came from
-    `mpl_brandpacker.autoload`, and what the code says wins.
+    `mplbrandkit.autoload`, and what the code says wins.
     """
     if isinstance(fig, mfk.Figure):
         other = getattr(fig, "brand", brand)

@@ -3,7 +3,7 @@
 import ast
 from pathlib import Path
 
-import mpl_brandpacker
+import mplbrandkit
 
 
 def _uses_and_imports(path: Path) -> tuple[bool, bool]:
@@ -26,7 +26,7 @@ def _uses_and_imports(path: Path) -> tuple[bool, bool]:
 def test_importlib_util_is_imported_where_used() -> None:
     # `import importlib` alone works only when another module has already
     # imported importlib.util, which depends on import order.
-    package = Path(mpl_brandpacker.__file__).parent
+    package = Path(mplbrandkit.__file__).parent
     missing = [
         str(path.relative_to(package))
         for path in package.rglob("*.py")

@@ -1,6 +1,6 @@
-[![PyPI](https://img.shields.io/pypi/v/mpl-brandpacker)](https://pypi.org/project/mpl-brandpacker/)
-[![Python](https://img.shields.io/pypi/pyversions/mpl-brandpacker)](https://pypi.org/project/mpl-brandpacker/)
-[![Docs](https://img.shields.io/badge/docs-saemeon.github.io%2Fmpl--brandpacker-blue)](https://saemeon.github.io/mpl-brandpacker/)
+[![PyPI](https://img.shields.io/pypi/v/mplbrandkit)](https://pypi.org/project/mplbrandkit/)
+[![Python](https://img.shields.io/pypi/pyversions/mplbrandkit)](https://pypi.org/project/mplbrandkit/)
+[![Docs](https://img.shields.io/badge/docs-saemeon.github.io%2Fmplbrandkit-blue)](https://saemeon.github.io/mplbrandkit/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![matplotlib](https://img.shields.io/badge/matplotlib-11557C?logo=plotly&logoColor=white)](https://matplotlib.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
@@ -8,23 +8,23 @@
 [![ty](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ty/main/assets/badge/v0.json)](https://github.com/astral-sh/ty)
 [![prek](https://img.shields.io/badge/prek-checked-blue)](https://github.com/saemeon/prek)
 
-# mpl-brandpacker
+# mplbrandkit
 
 Write the design of your organisation as one Python file of values. Your matplotlib charts and tables then have it, also those that pandas or seaborn draw.
 
-![A line chart with the title, subtitle, colours and source line of an example brand](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/brand_chart.png)
+![A line chart with the title, subtitle, colours and source line of an example brand](https://raw.githubusercontent.com/saemeon/mplbrandkit/main/docs/assets/brand_chart.png)
 
 The package is in its alpha stage: its interface may still change.
 
-**Full documentation, with a gallery of brands, at [saemeon.github.io/mpl-brandpacker](https://saemeon.github.io/mpl-brandpacker/)**
+**Full documentation, with a gallery of brands, at [saemeon.github.io/mplbrandkit](https://saemeon.github.io/mplbrandkit/)**
 
 <!-- docs: start -->
 
 ## Install
 
 ```bash
-pip install mpl-brandpacker
-pip install "mpl-brandpacker[table]"  # with tables
+pip install mplbrandkit
+pip install "mplbrandkit[table]"  # with tables
 ```
 
 It needs Python 3.13 and matplotlib 3.11 or newer.
@@ -32,16 +32,16 @@ It needs Python 3.13 and matplotlib 3.11 or newer.
 ## Define a brand
 
 ```bash
-python -m mpl_brandpacker.create_brand acme
+python -m mplbrandkit.create_brand acme
 ```
 
 This writes `acme.py` with example values. Change them, then run the file to see a chart and a table. In short, it is this:
 
 ```python
 # acme.py
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     colors={"primary": "#0b6e4f", "accent": "#e07a1f", "text": "#22303c"},
     cycle=["primary", "accent"],
     font="Georgia",
@@ -87,7 +87,7 @@ There are three ways to apply a brand:
 To run one script with a brand:
 
 ```bash
-python -m mpl_brandpacker run --brand acme.py script.py
+python -m mplbrandkit run --brand acme.py script.py
 ```
 
 Arguments after the script go to the script. `-m` before a name runs a module, as `python -m` does. Processes that the script starts itself do not get the brand; use the next way for these.
@@ -95,7 +95,7 @@ Arguments after the script go to the script. `-m` before a name runs a module, a
 To give a brand to all scripts and notebooks of a folder:
 
 ```bash
-python -m mpl_brandpacker autoload acme.py
+python -m mplbrandkit autoload acme.py
 ```
 
 This writes a `matplotlibrc` with the values of the brand. matplotlib reads this file when Python starts in that folder, so commit it with your code. Run the command again after a change of the brand; until then, a warning reminds you. For scripts that start in another folder, set the environment variable `MATPLOTLIBRC` to the path of the file.
@@ -113,7 +113,7 @@ Words can have a look of their own: give a text as a list of parts, e.g. `plt.fo
 Wrapping and the logo are off until you ask for them:
 
 ```python
-brand = mbp.Brand(
+brand = mbk.Brand(
     ...,
     wrap=True,  # long titles and notes break into lines
     logo=Path(__file__).parent / "logo.png",
@@ -130,7 +130,7 @@ By default, the header holds the title and the subtitle, and the footer the foot
 ```python
 import mplfigurekit as mfk
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     ...,
     header=[
         mfk.Row(
@@ -156,7 +156,7 @@ fig.set_text("date", "June 2026")  # a text with a name of your own
 fig.legend()  # goes into its row
 ```
 
-![A line chart with a date beside the title, and a line and the legend below the subtitle](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/header_rows.png)
+![A line chart with a date beside the title, and a line and the legend below the subtitle](https://raw.githubusercontent.com/saemeon/mplbrandkit/main/docs/assets/header_rows.png)
 
 - An item is the name of a text, `"logo"`, `"legend"`, a `Line`, or a list of these above each other. `Text` adds properties of matplotlib to a name; without them, the text has the font and colour of the brand.
 - A `Row` puts its children side by side. A `Col` sets the `align` and the `width` of one of them, in twelfths of the row as in Dash Bootstrap: `mfk.Row([mfk.Col("logo", width=2), mfk.Col(["title", "subtitle"], width=10)])`. Columns with a width line up over the rows. Columns without one are equally wide, unless one needs more.
@@ -180,7 +180,7 @@ badge = fig.header["date"].transform
 `body` puts items beside the axes, and `panel` puts rows around each single axes. In both, `"axes"` is the place of the axes:
 
 ```python
-brand = mbp.Brand(
+brand = mbk.Brand(
     ...,
     body=mfk.Row([mfk.Col(["title", "subtitle"], width=3), "axes"]),
     panel=["title", "axes", "legend"],
@@ -200,7 +200,7 @@ right.set_title("South")
 left.legend()
 ```
 
-![Two line charts with a title each, and the title of the figure in a column at their left](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/body_and_panels.png)
+![Two line charts with a title each, and the title of the figure in a column at their left](https://raw.githubusercontent.com/saemeon/mplbrandkit/main/docs/assets/body_and_panels.png)
 
 - Without a `panel`, `ax.set_title` and `ax.legend` are those of matplotlib. With it, they go into their rows. With a place of your own, e.g. `loc="left"`, they are placed as in matplotlib; pandas does so for its legends.
 - `ax.set_text("subtitle", "...")` fills further rows of a panel, in the look of the notes. The title of a panel looks as that of an axes without one: bold, in the size of the body. The `axes.title*` of `rc` change both.
@@ -213,7 +213,7 @@ left.legend()
 `legend` sets the look of all legends once, with the properties of [`matplotlib.legend.Legend`](https://matplotlib.org/stable/api/legend_api.html):
 
 ```python
-brand = mbp.Brand(
+brand = mbk.Brand(
     ...,
     legend={"fontsize": 8, "handletextpad": 0.5, "labelcolor": "0.3"},
 )
@@ -232,24 +232,24 @@ table = plt.table(df)
 table.rows[["Total"]].bold()
 ```
 
-![A table with the title, subtitle, colours and source line of the same brand](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/branded_table.png)
+![A table with the title, subtitle, colours and source line of the same brand](https://raw.githubusercontent.com/saemeon/mplbrandkit/main/docs/assets/branded_table.png)
 
 For another look, give the brand a `table_theme`. Any other call of `plt.table` stays that of matplotlib.
 
 ## More than values
 
-Subclass `mbp.Axes` or `mbp.Figure` to change or add methods:
+Subclass `mbk.Axes` or `mbk.Figure` to change or add methods:
 
 ```python
-class Axes(mbp.Axes):
+class Axes(mbk.Axes):
     def set_xlabel(self, xlabel, *args, **kwargs):
         return super().set_xlabel(xlabel.upper(), *args, **kwargs)
 
 
-brand = mbp.Brand(..., axes_class=Axes)
+brand = mbk.Brand(..., axes_class=Axes)
 ```
 
-Further rcParams go into `mbp.Brand(..., rc={"lines.linewidth": 2})`.
+Further rcParams go into `mbk.Brand(..., rc={"lines.linewidth": 2})`.
 
 ## Header and footer for any figure
 

@@ -9,11 +9,11 @@ ground into ``rc``.
 # %%
 import numpy as np
 
-import mpl_brandpacker as mbp
+import mplbrandkit as mbk
 
 GROUND = "#10161f"
 
-brand = mbp.Brand(
+brand = mbk.Brand(
     colors={
         "mint": "#5eead4",
         "rose": "#fb7185",
