@@ -30,6 +30,8 @@
 
 ::: mpl_brandpacker.mplfigurekit.Row
 
+::: mpl_brandpacker.mplfigurekit.Col
+
 ::: mpl_brandpacker.mplfigurekit.Text
 
 ::: mpl_brandpacker.mplfigurekit.Line

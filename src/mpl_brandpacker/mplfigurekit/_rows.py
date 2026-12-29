@@ -36,6 +36,10 @@ if TYPE_CHECKING:
     from ._theme import Theme
 
 
+_TWELVE = 12
+_SIDES = {"left": 0, "center": 0.5, "right": 1}
+
+
 class Text:
     """Text of the header or the footer, with its look.
 
@@ -69,40 +73,78 @@ class Text:
 
 
 @dataclasses.dataclass(frozen=True)
-class Row:
-    """Items side by side in the header or the footer.
-
-    An item is the name of a text or a `Text`, ``"logo"``, ``"legend"``, a `Line`, or a
-    list of these, which are then above each other. If the items are too wide together, the
-    widest ones get less room: a text with ``wrap=True`` and a legend break into lines.
+class Col:
+    """Column of a `Row`: one item, or several above each other.
 
     Parameters
     ----------
-    left, center, right : str, Text, Line or list, optional
-        Items of the row.
-    gap : float, optional
-        Distance to the row above, in points. If None, that of the theme.
-    align : {"baseline", "top", "center", "bottom"}
-        Vertical alignment of the items. The baseline is that of the last line.
+    children : item or list of items
+        An item is the name of a text or a `Text`, ``"logo"``, ``"legend"``, a `Line` or
+        a `Row`. Without children, the column is a space of its *width*.
+    width : float, optional
+        Twelfths of the row, e.g. 6 for its half. If None, the columns without a width
+        share the rest equally, and one that needs more gets it if the others do not
+        need it.
+    align : {"left", "center", "right"}
+        Horizontal place of the children in the column.
     """
 
-    left: Any = None
-    center: Any = None
-    right: Any = None
+    children: Any = ()
     _: dataclasses.KW_ONLY
-    gap: float | None = None
-    align: Literal["baseline", "top", "center", "bottom"] = "baseline"
+    width: float | None = None
+    align: Literal["left", "center", "right"] = "left"
 
     def __post_init__(self) -> None:
-        """Check the alignment, so that a typo shows here and not in a chart."""
+        """Check the values, so that a typo shows here and not in a chart."""
+        if self.align not in _SIDES:
+            raise ValueError(f"align: {self.align!r}; use one of {tuple(_SIDES)}")
+        if self.width is not None and not 0 < self.width <= _TWELVE:
+            raise ValueError(f"width: {self.width!r}; use twelfths of the row, 1 to 12")
+
+
+@dataclasses.dataclass(frozen=True)
+class Row:
+    """Columns side by side in the header or the footer.
+
+    ``Row(["title", Col("date", align="right")])`` has the title at the left and the date
+    at the right. If the columns are too wide together, the widest ones get less room: a
+    text with ``wrap=True`` and a legend break into lines.
+
+    Parameters
+    ----------
+    children : item or list of items
+        Each is a `Col`, or what a column can hold; a list in the list is a column.
+        Columns with a *width* have the same place in each row. One without a width takes
+        no room if the figure does not have its children.
+    gap : float, optional
+        Distance to the row above, in points. If None, that of the theme.
+    va : {"baseline", "top", "center", "bottom"}
+        Vertical alignment of the columns. The baseline is that of the last line.
+    """
+
+    children: Any
+    _: dataclasses.KW_ONLY
+    gap: float | None = None
+    va: Literal["baseline", "top", "center", "bottom"] = "baseline"
+
+    def __post_init__(self) -> None:
+        """Check the values, so that a typo shows here and not in a chart."""
         known = ("baseline", "top", "center", "bottom")
-        if self.align not in known:
-            raise ValueError(f"align: {self.align!r}; use one of {known}")
+        if self.va not in known:
+            raise ValueError(f"va: {self.va!r}; use one of {known}")
+        widths = [col.width for col in self.cols]
+        total = sum(width or 0 for width in widths)
+        if total > _TWELVE or (total == _TWELVE and None in widths):
+            raise ValueError(
+                f"width: the columns have {widths}; together, they have 12 twelfths"
+            )
 
     @property
-    def items(self) -> tuple[Any, Any, Any]:
-        """The items from left to right."""
-        return self.left, self.center, self.right
+    def cols(self) -> tuple[Col, ...]:
+        """The children, each as a `Col`."""
+        one = isinstance(self.children, str | Text | Line | Row | Col)
+        children = [self.children] if one else self.children
+        return tuple(c if isinstance(c, Col) else Col(c) for c in children)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -176,15 +218,16 @@ def get_items(rows: Any) -> Iterator[str | Text]:
     if isinstance(rows, str | Text):
         yield rows
     elif isinstance(rows, Row):
-        for item in rows.items:
-            if item is not None:
-                yield from get_items(item)
+        for col in rows.cols:
+            yield from get_items(col)
+    elif isinstance(rows, Col):
+        yield from get_items(rows.children)
     elif isinstance(rows, Sequence):
         for row in rows:
             yield from get_items(row)
     elif not isinstance(rows, Line):
         raise TypeError(
-            f"{rows!r} is not a name, a Text, a Row, a Line or a list of these"
+            f"{rows!r} is not a name, a Text, a Row, a Col, a Line or a list of these"
         )
 
 
@@ -199,15 +242,17 @@ def scale(item: Any, factor: float) -> Any:
     if isinstance(item, Text):
         return Text(item.name, **scale_font(item.properties, factor))
     if isinstance(item, Row):
-        left, center, right = (scale(part, factor) for part in item.items)
         gap = None if item.gap is None else item.gap * factor
-        return dataclasses.replace(item, left=left, center=center, right=right, gap=gap)
+        cols = [scale(col, factor) for col in item.cols]
+        return dataclasses.replace(item, children=cols, gap=gap)
+    if isinstance(item, Col):
+        return dataclasses.replace(item, children=scale(item.children, factor))
     if isinstance(item, Line):
         sizes = {name: getattr(item, name) for name in ("linewidth", "length", "gap")}
         return dataclasses.replace(
             item, **{k: v * factor for k, v in sizes.items() if v is not None}
         )
-    if item is None or isinstance(item, str):
+    if isinstance(item, str):
         return item
     return [scale(row, factor) for row in item]
 
@@ -284,15 +329,20 @@ class _Placer:
         height = above + self.measure(rows, width).height + below
         y1 = whole.y1 if at_top else whole.y0 + height
         self.band._set(Bbox([[whole.x0, y1 - height], [whole.x1, y1]]), whole)
-        self.place(rows, whole.x0 + left, y1 - above, width, 0, whole.x1)
+        limits = whole.x0, whole.x1
+        self.place(rows, whole.x0 + left, y1 - above, width, 0, limits)
         return height / whole.height
 
     # --- measuring -----------------------------------------------------------
 
     def measure(self, item: Any, width: float) -> _Size:
-        """Return the size of *item* if it has *width*; it can be wider than that."""
+        """Return the size of *item* if it has *width*; it can be wider than that.
+
+        With an infinite *width*, it is the size without a line break.
+        """
         if isinstance(item, Line):
             length = width if item.length is None else item.length * self.point
+            length = length if math.isfinite(length) else 0  # it needs no room
             thickness = item.linewidth * self.point
             return _Size(length, thickness, thickness)
         if isinstance(item, Row):
@@ -301,8 +351,8 @@ class _Placer:
             return self.measure_artist(self.items.get(item), width)
         if isinstance(item, Text):
             return self.measure(item.name, width)
-        if item is None:
-            return _Size()
+        if isinstance(item, Col):
+            return self.measure(item.children, width)
         rows = self.get_stack(item, width)
         if not rows:
             return _Size()
@@ -312,16 +362,30 @@ class _Placer:
         return _Size(width, height, height - last.height + last.above)
 
     def measure_row(self, row: Row, width: float) -> _Size:
-        sizes = [
-            self.measure(item, room)
-            for item, room in zip(row.items, self.share(row, width), strict=True)
-        ]
-        gaps = self.column_gap * max(sum(size.width > 0 for size in sizes) - 1, 0)
-        height = above = max(size.height for size in sizes)
-        if row.align == "baseline":
+        cols = row.cols
+        if math.isfinite(width):
+            rooms = [room for _, room in self.share(row, width)]
+        else:
+            rooms = [math.inf] * len(cols)
+        sizes = [self.measure(col, room) for col, room in zip(cols, rooms, strict=True)]
+        height = above = max((size.height for size in sizes), default=0)
+        if row.va == "baseline" and height:
             above = max(size.above for size in sizes)
             height = above + max(size.height - size.above for size in sizes)
-        return _Size(sum(size.width for size in sizes) + gaps, height, above)
+        if not math.isfinite(width):
+            width = self.get_row_width(cols, sizes)
+        return _Size(width, height, above)
+
+    def get_row_width(self, cols: Sequence[Col], sizes: list[_Size]) -> float:
+        """Return the width of a row in which each column has the width it needs."""
+        gap = self.column_gap
+        free = 1 - sum(col.width or 0 for col in cols) / _TWELVE
+        pairs = list(zip(cols, sizes, strict=True))
+        cells = [(s.width + gap) * _TWELVE / col.width for col, s in pairs if col.width]
+        shared = sum(s.width + gap for col, s in pairs if not col.width and s.height)
+        if shared:
+            cells.append(shared / free)
+        return max(max(cells, default=0) - gap, 0)
 
     def measure_artist(self, artist: Any, width: float) -> _Size:
         if artist is None:
@@ -355,28 +419,50 @@ class _Placer:
             stack.append((row, gap * self.point if stack else 0, size))
         return stack
 
-    def share(self, row: Row, width: float) -> list[float]:
-        """Return the room for each item of *row*.
+    def share(self, row: Row, width: float) -> list[tuple[float, float]]:
+        """Return the start and the room of each column of *row*, in *width*."""
+        cols, gap = row.cols, self.column_gap
+        # a cell is a column and the gap behind it, so that equal widths have equal
+        # places in each row, whatever the number of columns
+        cells = [(col.width or 0) / _TWELVE * (width + gap) for col in cols]
+        free = {
+            i: size.width
+            for i, col in enumerate(cols)
+            if col.width is None and (size := self.measure(col, math.inf)).height
+        }
+        rest = width + gap - sum(cells) - gap * len(free)
+        if sum(free.values()) <= rest:
+            rooms = _fill(free, rest)
+        else:
+            rooms = self.shrink(cols, free, rest)
+        for i, room in rooms.items():
+            cells[i] = room + gap
+        starts = itertools.accumulate(cells, initial=0)
+        return [
+            (start, max(cell - gap, 0))
+            for start, cell in zip(starts, cells, strict=False)
+        ]
 
-        An item that needs less than an equal share gets what it needs, and the others
-        share the rest.
+    def shrink(
+        self, cols: Sequence[Col], needs: dict[int, float], rest: float
+    ) -> dict[int, float]:
+        """Return the room of each column in *needs*, which need more than *rest*.
+
+        A column that needs less than an equal share gets what it needs, and the others
+        share what is left.
         """
-        needs = [self.measure(item, math.inf).width for item in row.items]
-        rooms = [0.0] * len(needs)
-        left = [i for i, need in enumerate(needs) if need]
-        rest = width - self.column_gap * max(len(left) - 1, 0)
-        while left:
-            equal = max(rest / len(left), 0)
-            settled = [i for i in left if needs[i] <= equal]
+        needs, rooms = dict(needs), {}
+        while needs:
+            equal = max(rest / len(needs), 0)
+            settled = [i for i, need in needs.items() if need <= equal]
             if not settled:
                 # a logo cannot get narrower, and a text only if it wraps
-                least = {i: self.measure(row.items[i], equal).width for i in left}
-                settled = [i for i in left if least[i] > equal + 1]
-                needs = [least.get(i, need) for i, need in enumerate(needs)]
-            for i in settled or left:
-                rooms[i] = needs[i] if settled else equal
+                needs = {i: self.measure(cols[i], equal).width for i in needs}
+                settled = [i for i, need in needs.items() if need > equal + 1]
+            for i in settled or list(needs):
+                need = needs.pop(i)
+                rooms[i] = min(need, max(rest, 0)) if settled else equal
                 rest -= rooms[i]
-            left = [i for i in left if settled and i not in settled]
         return rooms
 
     @property
@@ -386,19 +472,27 @@ class _Placer:
     # --- placing -------------------------------------------------------------
 
     def place(
-        self, item: Any, x: float, y: float, width: float, side: float, limit: float
+        self,
+        item: Any,
+        x: float,
+        y: float,
+        width: float,
+        side: float,
+        limits: tuple[float, float],
     ) -> None:
         """Place *item* with its top at *y*, between *x* and *x* + *width*.
 
-        *side* is 0 for the left, 0.5 for the centre and 1 for the right, and *limit*
-        where the next item or the edge of the figure is.
+        *side* is 0 for the left, 0.5 for the centre and 1 for the right, and *limits*
+        are where the neighbours or the edges of the figure are.
         """
         if isinstance(item, Text):
             item = item.name
-        size = self.measure(item, width)
         if isinstance(item, Row):
-            self.place_row(item, x, y, width, size, limit)
+            self.place_row(item, x, y, width, limits)
+        elif isinstance(item, Col):
+            self.place(item.children, x, y, width, _SIDES[item.align], limits)
         elif isinstance(item, Line):
+            size = self.measure(item, width)
             x += (width - size.width) * side
             line = next(self.lines)
             middle = y - size.height / 2
@@ -406,46 +500,37 @@ class _Placer:
             line.set(linewidth=item.linewidth, color=item.color, visible=True)
         elif isinstance(item, str):
             if (artist := self.items.get(item)) is not None:
+                size = self.measure(item, width)
                 x += (width - size.width) * side
                 self.place_artist(item, artist, x, y, size, side)
-                if x + size.width > limit + 1 or x < self.whole.x0 - 1:
+                if x < limits[0] - 1 or x + size.width > limits[1] + 1:
                     self.too_wide.add(item)
-        elif item is not None:
-            for row, gap, row_size in self.get_stack(item, width):
+        else:
+            for row, gap, size in self.get_stack(item, width):
                 y -= gap
-                self.place(row, x, y, width, side, limit)
-                y -= row_size.height
+                self.place(row, x, y, width, side, limits)
+                y -= size.height
 
     def place_row(
-        self, row: Row, x: float, y: float, width: float, size: _Size, limit: float
+        self, row: Row, x: float, y: float, width: float, limits: tuple[float, float]
     ) -> None:
-        rooms = self.share(row, width)
-        sizes = [
-            self.measure(item, room)
-            for item, room in zip(row.items, rooms, strict=True)
+        size, gap = self.measure(row, width), self.column_gap
+        cols = [
+            (col, start, room, part)
+            for col, (start, room) in zip(row.cols, self.share(row, width), strict=True)
+            if (part := self.measure(col, room)).height
         ]
-        left, center, right = (s.width for s in sizes)
-        gap = self.column_gap
-        # the middle of the row, unless the left or the right item is in the way
-        middle = min((width - center) / 2, width - right - gap * bool(right) - center)
-        middle = max(middle, left + gap if left else 0)
-        starts = (0, middle, width - right)
-        limits = [limit] * 3
-        filled = [i for i, s in enumerate(sizes) if s.width]
-        for one, following in itertools.pairwise(filled):
-            limits[one] = x + starts[following]
-        for i in filled:
-            spare = size.height - sizes[i].height
+        for number, (col, start, room, part) in enumerate(cols):
+            spare = size.height - part.height
             down = {
-                "baseline": size.above - sizes[i].above,
+                "baseline": size.above - part.above,
                 "top": 0,
                 "center": spare / 2,
                 "bottom": spare,
-            }[row.align]
-            # the room it was measured with: another width could break lines elsewhere
-            side = i / 2
-            start = x + starts[i] - (rooms[i] - sizes[i].width) * side
-            self.place(row.items[i], start, y - down, rooms[i], side, limits[i])
+            }[row.va]
+            low = limits[0] if number == 0 else x + start - gap
+            high = limits[1] if number == len(cols) - 1 else x + start + room + gap
+            self.place(col, x + start, y - down, room, 0, (low, high))
 
     def place_artist(
         self, name: str, artist: Any, x: float, y: float, size: _Size, side: float
@@ -462,6 +547,15 @@ class _Placer:
             artist.set_bbox_to_anchor((x, y), IdentityTransform())  # type: ignore[arg-type]
         else:
             artist.box = box
+
+
+def _fill(needs: dict[int, float], rest: float) -> dict[int, float]:
+    """Return equal rooms that fill *rest*, but none below its need."""
+    rooms: dict[int, float] = {}
+    for i, need in sorted(needs.items(), key=lambda pair: -pair[1]):
+        rooms[i] = max(need, rest / (len(needs) - len(rooms)))
+        rest -= rooms[i]
+    return rooms
 
 
 def _fit_columns(legend: Any, width: float, renderer: RendererBase) -> None:

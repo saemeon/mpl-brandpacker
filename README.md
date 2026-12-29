@@ -124,7 +124,10 @@ brand = mbp.Brand(
     ...,
     header=[
         mfk.Row(
-            mfk.Text("title", weight="normal"), right=mfk.Text("date", color="grey")
+            [
+                mfk.Text("title", weight="normal"),
+                mfk.Col(mfk.Text("date", color="grey"), align="right"),
+            ]
         ),
         "subtitle",
         mfk.Line(0.5, color="grey"),
@@ -145,8 +148,9 @@ fig.legend()  # goes into its row
 
 ![A line chart with a date beside the title, and a line and the legend below the subtitle](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/header_rows.png)
 
-- An item is the name of a text, `"logo"`, `"legend"`, a `Line`, or a list of these above each other. `Text` adds properties of matplotlib to a name; without them, the text has the font and colour of the brand. A `Row` has one at the `left`, in the `center` and at the `right`.
-- What a figure does not have takes no room.
+- An item is the name of a text, `"logo"`, `"legend"`, a `Line`, or a list of these above each other. `Text` adds properties of matplotlib to a name; without them, the text has the font and colour of the brand.
+- A `Row` puts its children side by side. A `Col` sets the `align` and the `width` of one of them, in twelfths of the row as in Dash Bootstrap: `mfk.Row([mfk.Col("logo", width=2), mfk.Col(["title", "subtitle"], width=10)])`. Columns with a width line up over the rows. Columns without one are equally wide, unless one needs more.
+- What a figure does not have takes no room, except a column with a width.
 - A legend gets as many columns as fit. A text with `wrap=True` breaks into lines before it reaches its neighbour. If an item still has too little room, a warning names it.
 - `margin` can also be `(left, bottom, right, top)`, and `pad` `(header, footer)`. `Row` and `Line` take a `gap` of their own.
 

@@ -247,7 +247,7 @@ class Brand:
         Format string of the source line, with ``{}`` for the source.
     header, footer : list, optional
         Rows from top to bottom, as for `mplfigurekit.Theme`, e.g.
-        ``[mfk.Text("title", weight="normal"), mfk.Row("subtitle", right="date")]``. If
+        ``[mfk.Text("title", weight="normal"), mfk.Row(["subtitle", "date"])]``. If
         None, title and subtitle, and footnote and source, with the logo at their right.
     spacing : mapping
         Distances in points for ``"margin"``, ``"gap"``, ``"column_gap"`` and

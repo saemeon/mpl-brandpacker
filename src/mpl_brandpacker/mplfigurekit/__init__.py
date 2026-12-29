@@ -4,7 +4,7 @@ Import as ``from mpl_brandpacker import mplfigurekit as mfk``.
 """
 
 from ._classes import Axes, Figure, apply
-from ._rows import Line, Row, Text
+from ._rows import Col, Line, Row, Text
 from ._theme import Theme
 
-__all__ = ["Axes", "Figure", "Line", "Row", "Text", "Theme", "apply"]
+__all__ = ["Axes", "Col", "Figure", "Line", "Row", "Text", "Theme", "apply"]

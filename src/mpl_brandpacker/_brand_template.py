@@ -38,7 +38,12 @@ brand = mbp.Brand(
     spacing={"margin": 10, "gap": 3, "pad": 8},
     # The header from top to bottom, if it should hold more; `mfk` is
     # `mpl_brandpacker.mplfigurekit`:
-    # header=["title", mfk.Row("subtitle", right="date"), mfk.Line(), "legend"]
+    # header=[
+    #     mfk.Row(["title", mfk.Col("date", align="right")]),
+    #     "subtitle",
+    #     mfk.Line(),
+    #     "legend",
+    # ],
 )
 
 

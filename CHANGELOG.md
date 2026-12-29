@@ -21,8 +21,8 @@ this version: write a new brand file with `python -m mpl_brandpacker.create_bran
 - `Brand(logo=...)` puts a logo into the header or the footer, and `Brand(wrap=True)`
   breaks long titles and notes into lines.
 - `Brand(header=..., footer=...)` lists the rows of the header and the footer: texts,
-  also with names of your own, the logo, the legend of the figure and lines, side by side
-  or above each other. `mfk.Text("title", weight="normal")` has the look of a text;
+  also with names of your own, the logo, the legend of the figure and lines, above each
+  other or in columns (`mfk.Row`, `mfk.Col`). `mfk.Text("title", weight="normal")` has the look of a text;
   `spacing` and `align_axes` set the distances.
 - `brand.scaled(1.5)`: all but the figure size larger, e.g. for slides.
 - `fig.header.transform` and `fig.footer.transform`, to draw on the header and the footer.

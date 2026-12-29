@@ -104,8 +104,8 @@ def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
             **VALUES,
             logo=logo,
             header=[
-                mfk.Row(mfk.Text("title", size=15), right="logo"),
-                mfk.Row("subtitle", right=mfk.Text("date", color="red", size=7), gap=6),
+                mfk.Row([mfk.Text("title", size=15), mfk.Col("logo", align="right")]),
+                mfk.Row(["subtitle", mfk.Text("date", color="red", size=7)], gap=6),
                 mfk.Line(1, length=80, gap=5),
                 "legend",
             ],

@@ -128,3 +128,9 @@ Goal (owner): brandpacker only packs values and applies them; the kit becomes a 
 - Its files alone, without this package: 206 tests pass on Python 3.13 and 3.14; 4 tests are about `Brand`.
 - 20 charts and 69 unchanged example files of the internal design were run with it. No fault of the kit in the header, the footer or the layout.
 - Open before a release of its own: two private names that users need, `_mfk_is_new` in `set_style` and `_brand_texts` to read a text (`brand.py`), and `_place` as a hook between placing and drawing (the trial); the word "brand" in its code; tests of the kit mixed with tests of `Brand` in `test_rows.py`; its own docs. The rows are one day old.
+
+## [2026-12-29] decision | Rows with columns, in the style of Dash Bootstrap
+`Row(["title", Col("date", align="right")])` replaces `Row("title", right="date")` (owner). Any number of columns; widths in twelfths line up over the rows. Existing brand files without rows look the same: 54 pictures are identical to those of `a812d9e`.
+- Unlike Bootstrap, a column without a width can become wider than its equal share, if the others have spare room. Else a title would break beside a short date.
+- Words agree with mpltablekit: `align` is horizontal, `va` vertical, `transform` for free drawing, `pad` in points.
+- Plan (owner): mpltablekit can later use the figure kit for the title, the notes and the source around a table. One more reason for a package of its own.

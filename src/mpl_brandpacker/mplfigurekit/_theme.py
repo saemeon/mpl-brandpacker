@@ -36,7 +36,7 @@ class Theme:
         Properties of all further texts, i.e. those with a name of your own.
     header, footer : list, optional
         Rows from top to bottom: names of texts, `Text`, ``"logo"``, ``"legend"``,
-        `Row`, `Line`. What a figure does not have takes no room. If None, the title and the
+        `Line`, or a `Row` with a `Col` for each column. What a figure does not have takes no room. If None, the title and the
         subtitle, and the footnote and the source, with the logo at their right.
     margin : float or (left, bottom, right, top)
         Distance of the header and the footer from the edges of the figure, in points.
@@ -121,8 +121,9 @@ class Theme:
         above = self.logo_corner == "upper right"
         if above != (band == "header") or "logo" in _rows.get_names(others):
             return texts[band]
-        align = "top" if above else "bottom"
-        return [_rows.Row(texts[band], right="logo", align=align)]
+        va = "top" if above else "bottom"
+        logo = _rows.Col("logo", align="right")
+        return [_rows.Row([texts[band], logo], va=va)]
 
     def text_properties(self, name: str) -> dict[str, Any]:
         """Return the properties of the text *name*, e.g. ``"title"``."""
