@@ -13,3 +13,5 @@ Gotchas, quirks and "deliberate, not a bug". Curated: rewrite entries as things 
 - The brand itself is an attribute of the figure (`fig.brand`), not of a class made per brand: such a class could not be pickled.
 - Without a layout engine, matplotlib keeps the place of the axes, so a legend below a panel can leave the figure. A brand with a `panel` needs the constrained layout in its `rc`.
 - What concerns the header, the footer and the panels is in `~/Git/mplfigurekit/devdocs/memory.md`.
+- sphinx-gallery runs only the examples that changed. After a change of `examples/use/acme.py` or of the package, delete `docs/auto_examples` and `docs/_build` first.
+- `docs/index.md` and `docs/guide.md` include the README between its `<!-- docs: ... -->` comments. Do not remove these.

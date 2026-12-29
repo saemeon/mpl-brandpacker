@@ -165,3 +165,9 @@ With mplfigurekit at `4a5e0df` (0.2, not released yet). This replaces three find
 - A named font size, e.g. `"small"` in `legend`, is relative to the body of the brand in each scale, also with `apply(fig)`: `Brand.theme` resolves it with `font.size` of the unscaled brand.
 - The distance and the leaders of `ax.line_label()` grow with a scaled brand; the picture test of `scaled` covers it.
 - `plt.title`, `subtitle`, `footnote`, `source` and `Brand(source=)` take a list of parts. An axes title takes one only with `"title"` in `panel`; otherwise the kit raises an error, also for `plt.title` after `activate()`.
+
+## [2026-12-29] decision | Docs with Sphinx and a gallery
+As in mplfigurekit and mpltablekit (owner): pydata theme, numpydoc, sphinx-gallery, llms.txt. `examples/brands` has five whole brands, `examples/use` seven examples that share `acme.py`. The organisations are made up, and the fonts come with matplotlib.
+- The first page and the guide include the README, so there is one text. The API page lists the names by hand.
+- No versioned docs any more (mike is gone): the site shows `main`, as for the two kits. GitHub Pages must be set to the workflow (`build_type=workflow`); the branch `documentation` is then unused.
+- pytemplate still has mkdocs, so `copier update` brings its files back. Drop them.

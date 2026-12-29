@@ -120,9 +120,8 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
-docs/generated
+docs/auto_examples/
+**/sg_execution_times.rst
 
 
 # mypy

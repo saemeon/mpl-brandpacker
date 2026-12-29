@@ -24,7 +24,7 @@ dependencies = [
 table = ["mpltablekit>=0.4"]
 
 [project.urls]
-Homepage = "https://github.com/saemeon/mpl-brandpacker"
+Homepage = "https://saemeon.github.io/mpl-brandpacker/"
 Repository = "https://github.com/saemeon/mpl-brandpacker"
 
 [dependency-groups]
@@ -33,7 +33,16 @@ test = [
     "pytest-cov",
     "mpltablekit>=0.4",
 ]
-doc = ["mkdocs", "mkdocs-material", "mkdocstrings[python]", "mike"]
+doc = [
+    "mpltablekit>=0.4",
+    "myst-parser>=4.0.1",
+    "numpydoc>=1.11.0",
+    "pydata-sphinx-theme>=0.19.0",
+    "seaborn",
+    "sphinx>=8.1.3",
+    "sphinx-gallery>=0.22.1",
+    "sphinx-llm>=1.2.0",
+]
 dev = [
     "ruff",
     "prek",
@@ -81,7 +90,9 @@ ignore = ["E203", "E501", "ANN401", "D100", "D104", "D107"]
 [tool.ruff.lint.per-file-ignores]
 # Annotations and docstrings are for what others import, not for tests.
 "tests/**" = ["ANN", "D"]
+"docs/**" = ["ANN", "D"]
+# The text of an example is its docstring, in the form of sphinx-gallery.
+"examples/**" = ["ANN", "D"]
 
 [tool.ruff.lint.pydocstyle]
-# numpy, as mkdocstrings is told to read them.
 convention = "numpy"

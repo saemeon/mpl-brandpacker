@@ -35,6 +35,7 @@ this version: write a new brand file with `python -m mpl_brandpacker.create_bran
 - `brand.scaled(1.5)`: all but the figure size larger, e.g. for slides.
 - `fig.header.transform` and `fig.footer.transform`, to draw on the header and the footer.
 - A warning if a text of the header or the footer has too little room.
+- A gallery of brands and examples in the documentation.
 - `Figure` and `Axes`: real matplotlib classes, to subclass for more than values.
 - The dependency [mplfigurekit](https://github.com/saemeon/mplfigurekit): title,
   subtitle, footnote and source line for new figures and for figures of pandas, seaborn

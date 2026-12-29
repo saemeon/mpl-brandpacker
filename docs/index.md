@@ -1,19 +1,26 @@
---8<-- "README.md"
+# mpl-brandpacker
 
-## API reference
+**Write the design of your organisation as one Python file of values. Your matplotlib charts and tables then have it, also those that pandas or seaborn draw.**
 
-### Brand
+![A line chart with the title, subtitle, colours and source line of an example brand](assets/brand_chart.png)
 
-::: mpl_brandpacker.Brand
+The package is in its alpha stage: its interface may still change.
 
-::: mpl_brandpacker.Axes
+```{include} ../README.md
+:start-after: "<!-- docs: start -->"
+:end-before: "<!-- docs: guide -->"
+```
 
-::: mpl_brandpacker.Figure
+## Where next
 
-### create_brand
+- The [gallery](auto_examples/index.rst) has whole brands to copy, and shows each part of one.
+- The [guide](guide.md) explains the three ways to use a brand, and all its values.
+- The [API reference](api.md) lists every name.
 
-::: mpl_brandpacker.create_brand.create_brand
+```{toctree}
+:hidden:
 
-### autoload
-
-::: mpl_brandpacker.autoload.write_rc
+Gallery <auto_examples/index>
+guide
+api
+```

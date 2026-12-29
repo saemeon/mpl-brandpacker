@@ -25,5 +25,5 @@ uv run pytest
 
 ```bash
 uv sync --group doc
-uv run mkdocs serve
+uv run sphinx-build -W --keep-going -b html docs docs/_build/html
 ```

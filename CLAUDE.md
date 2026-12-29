@@ -11,7 +11,7 @@ The design of a brand for matplotlib charts and tables, in one Python file of va
 - Setup: `uv sync --group dev`
 - Tests: `uv run pytest -q`
 - Lint: `uv run prek run --all-files`
-- Docs: `uv run mkdocs build --strict` (published to `saemeon.github.io/mpl-brandpacker`)
+- Docs: `uv run sphinx-build -W --keep-going -b html docs docs/_build/html` (strict; runs every example). The pages take their text from the README, between its `docs:` comments
 - New brand file: `uv run python -m mpl_brandpacker.create_brand <name>` (no console script); `python -m mpl_brandpacker run|autoload` use one
 
 ## Facts

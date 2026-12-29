@@ -1,5 +1,6 @@
 [![PyPI](https://img.shields.io/pypi/v/mpl-brandpacker)](https://pypi.org/project/mpl-brandpacker/)
 [![Python](https://img.shields.io/pypi/pyversions/mpl-brandpacker)](https://pypi.org/project/mpl-brandpacker/)
+[![Docs](https://img.shields.io/badge/docs-saemeon.github.io%2Fmpl--brandpacker-blue)](https://saemeon.github.io/mpl-brandpacker/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![matplotlib](https://img.shields.io/badge/matplotlib-11557C?logo=plotly&logoColor=white)](https://matplotlib.org/)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
@@ -14,6 +15,10 @@ Write the design of your organisation as one Python file of values. Your matplot
 ![A line chart with the title, subtitle, colours and source line of an example brand](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/brand_chart.png)
 
 The package is in its alpha stage: its interface may still change.
+
+**Full documentation, with a gallery of brands, at [saemeon.github.io/mpl-brandpacker](https://saemeon.github.io/mpl-brandpacker/)**
+
+<!-- docs: start -->
 
 ## Install
 
@@ -58,6 +63,8 @@ plt.title("Quarterly revenue")
 plt.subtitle("In CHF million")
 plt.source("Annual report")
 ```
+
+<!-- docs: guide -->
 
 There are three ways to apply a brand:
 
