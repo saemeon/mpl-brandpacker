@@ -1,5 +1,5 @@
 site_name: mpl-brandpacker
-site_description: Generic matplotlib brand/corporate-design framework
+site_description: Corporate design for matplotlib charts and tables, in one Python file of values
 site_author: Simon Niederberger
 site_url: https://saemeon.github.io/mpl-brandpacker/
 

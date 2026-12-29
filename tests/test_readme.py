@@ -1,4 +1,4 @@
-"""The quick start of the README runs as it is written."""
+"""The brand file and the first use of it in the README run as written."""
 
 import os
 import re
@@ -6,24 +6,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).parents[1]
 BLOCK = re.compile(r"```python\n(.*?)```", re.DOTALL)
 
 
-@pytest.mark.parametrize("page", ["README.md", "docs/index.md"])
-def test_quick_start_runs(page, tmp_path):
-    package = tmp_path / "my_brand"
-    package.mkdir()
-    blocks = BLOCK.findall((ROOT / page).read_text(encoding="utf-8"))
-    for block in blocks:
-        name = re.match(r"# my_brand/(\w+\.py)\n", block)
-        if name:
-            (package / name[1]).write_text(block, encoding="utf-8")
-    use = next(b for b in blocks if b.startswith("import my_brand.pyplot as plt"))
+def test_brand_file_runs(tmp_path):
+    blocks = BLOCK.findall((ROOT / "README.md").read_text(encoding="utf-8"))
+    brand = next(b for b in blocks if b.startswith("# acme.py"))
+    (tmp_path / "acme.py").write_text(brand, encoding="utf-8")
+    use = next(b for b in blocks if b.startswith("from acme import brand"))
     result = subprocess.run(
-        [sys.executable, "-c", use],
+        [sys.executable, "-c", use + "\nplt.savefig('chart.png')"],
         cwd=tmp_path,
         env={**os.environ, "MPLBACKEND": "Agg"},
         capture_output=True,
@@ -31,3 +24,4 @@ def test_quick_start_runs(page, tmp_path):
         check=False,
     )
     assert result.returncode == 0, result.stderr
+    assert (tmp_path / "chart.png").exists()

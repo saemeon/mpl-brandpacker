@@ -1,7 +1,6 @@
-"""A brand made from the template carries its own name everywhere."""
+"""create_brand writes a brand file that runs."""
 
 import os
-import re
 import subprocess
 import sys
 
@@ -10,113 +9,52 @@ import pytest
 from mpl_brandpacker.create_brand import create_brand
 
 
-@pytest.fixture
-def brand(tmp_path):
-    return create_brand("acme_corp", output=tmp_path / "acme_corp", author="Jane Doe")
-
-
-def test_no_file_keeps_the_name_of_the_template(brand):
-    files = [path for path in brand.rglob("*") if path.is_file()]
-    stub = brand / "src" / "acme_corp" / "pyplot.pyi"
-    assert stub in files
-    assert "from acme_corp.axes import MyAxes" in stub.read_text(encoding="utf-8")
-    left = [
-        str(path.relative_to(brand))
-        for path in files
-        if re.search("my[_-]brand", path.read_text(encoding="utf-8"))
-    ]
-    assert left == []
-
-
-def test_the_project_file_has_the_new_name_and_author(brand):
-    project = (brand / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'name = "acme-corp"' in project
-    assert 'name = "Jane Doe"' in project
-
-
-# Runs in the generated brand: prints one line per finding, nothing if all is well.
-CHECK = """
-import io
-import acme_corp.pyplot as plt
-from acme_corp import Sizes
-
-fig, ax = plt.subplots(figsize=Sizes.full)
-plt.title("Title", fontsize=14, style="italic")
-plt.subtitle("Subtitle")
-plt.sources("Source", color="red")
-plt.footnote("Note")
-plt.plot([1, 2], label="line")
-plt.xlabel("x")
-plt.legend()
-fig.canvas.draw()
-if len(ax.lines) != 1 or ax.get_xlabel() != "x" or ax.get_legend() is None:
-    print("pyplot does not draw into the chart")
-if fig.axes != [ax]:
-    print("the header or footer is among fig.axes")
-header, footer = fig._brand_header.ax, fig._brand_footer.ax
-title, subtitle = header.texts
-boxes = [text.get_window_extent() for text in (title, subtitle)]
-if boxes[0].overlaps(boxes[1]):
-    print("title and subtitle overlap")
-if header.lines or header.patches:
-    print("the header holds more than text")
-if (title.get_fontsize(), title.get_style()) != (14, "italic"):
-    print("the subtitle resets the options of the title")
-if footer.texts[0].get_color() != "red":
-    print("the footnote resets the options of the source")
-if ax.get_position().y1 > header.get_position().y0:
-    print("the chart runs into the header")
-
-fig, axs = plt.subplots(5, 1)
-plt.title("Title")
-plt.sources("Source")
-if min(a.get_position().height for a in axs) <= 0.05:
-    print("five rows have no room")
-
-fig, ax = plt.subplots()
-plt.title("First")
-fig.clear()
-plt.title("Second")
-if [a.texts[0].get_text() for a in fig.artists] != ["Second"]:
-    print("no new title after clear")
-
-plt.subplots(subplot_kw={"projection": "polar"})
-plt.savefig(io.BytesIO())
-"""
-
-
-def run(brand, *args):
-    path = os.pathsep.join([str(brand / "src"), *sys.path])
-    env = {**os.environ, "PYTHONPATH": path, "MPLBACKEND": "Agg"}
+def run(folder, *args):
     return subprocess.run(
         [sys.executable, *args],
-        cwd=brand,
-        env=env,
+        cwd=folder,
+        env={**os.environ, "MPLBACKEND": "Agg"},
         capture_output=True,
         text=True,
         check=False,
     )
 
 
-def test_the_header_and_footer_leave_the_chart_alone(brand):
-    result = run(brand, "-c", CHECK)
-    assert result.returncode == 0, result.stderr
-    assert result.stdout == ""
+def test_the_file_carries_the_name_of_the_brand(tmp_path):
+    path = create_brand("nordlicht", tmp_path)
+    assert path == tmp_path / "nordlicht.py"
+    text = path.read_text(encoding="utf-8")
+    assert "from nordlicht import brand" in text
+    assert "acme" not in text
 
 
-def test_the_demo_runs(brand):
+def test_the_demo_draws_a_chart_and_a_table(tmp_path):
     pytest.importorskip("mpltablekit", reason="the demo draws a table")
-    result = run(brand, "examples/demo.py")
+    create_brand("nordlicht", tmp_path)
+    result = run(tmp_path, "nordlicht.py")
     assert result.returncode == 0, result.stderr
-    assert len(list(brand.glob("demo_*.png"))) == 4
+    assert (tmp_path / "demo_chart.png").exists()
+    assert (tmp_path / "demo_table.png").exists()
 
 
-def test_a_table_can_follow_the_title(brand):
-    pytest.importorskip("mpltablekit", reason="draws a table")
-    code = (
-        "import io, pandas as pd, acme_corp.pyplot as plt\n"
-        "plt.subplots(); plt.title('T'); plt.table(pd.DataFrame({'a': [1]}))\n"
-        "plt.savefig(io.BytesIO())"
-    )
-    result = run(brand, "-c", code)
-    assert result.returncode == 0, result.stderr
+@pytest.mark.parametrize("name", ["class", "123abc", "my.brand", "my-brand", "../up"])
+def test_a_name_that_cannot_be_imported_is_refused(name, tmp_path):
+    with pytest.raises(ValueError, match="cannot be imported"):
+        create_brand(name, tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_an_existing_file_is_kept(tmp_path):
+    (tmp_path / "acme.py").write_text("mine")
+    with pytest.raises(FileExistsError):
+        create_brand("acme", tmp_path)
+    assert (tmp_path / "acme.py").read_text() == "mine"
+
+
+def test_the_command_writes_the_file_or_says_why_not(tmp_path):
+    command = ["-m", "mpl_brandpacker.create_brand"]
+    assert run(tmp_path, *command, "acme").returncode == 0
+    assert (tmp_path / "acme.py").exists()
+    result = run(tmp_path, *command, "class")
+    assert result.returncode == 2
+    assert "cannot be imported" in result.stderr

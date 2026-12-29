@@ -9,278 +9,127 @@
 
 # mpl-brandpacker
 
-Package your brand design into a `matplotlib.pyplot` drop-in replacement. Define titles, headers styling, colors, and axes styling as Python classes — mpl-brandpacker handles the patching so `your_brand.pyplot.subplots()` returns fully branded figures and axes.
+Write the design of your organisation as one Python file of values. Your matplotlib charts and tables then have it, also those that pandas or seaborn draw.
+
+![A line chart with the title, subtitle, colours and source line of an example brand](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/brand_chart.png)
+
+The package is in its alpha stage: its interface may still change.
 
 ## Install
 
 ```bash
 pip install mpl-brandpacker
-pip install "mpl-brandpacker[table]"  # with branded tables
+pip install "mpl-brandpacker[table]"  # with tables
 ```
 
-## Quick start
+It needs Python 3.13 and matplotlib 3.11 or newer.
 
-### 1. Define your brand
+## Define a brand
+
+```bash
+python -m mpl_brandpacker.create_brand acme
+```
+
+This writes `acme.py` with example values. Change them, then run the file to see a chart and a table. In short, it is this:
 
 ```python
-# my_brand/colors.py
+# acme.py
 import mpl_brandpacker as mbp
 
-
-class Colors(mbp.ColorsBase):
-    primary = "#1a5276"
-    accent = "#e67e22"
-    dark = "#2c3e50"
-    muted = "slategray"  # named colors work too
-    cycle_0 = "C0"  # matplotlib cycle colors
-    highlight = "coral"  # CSS named colors
-
-
-Colors.plot()  # → swatch grid for documentation
-```
-
-`ColorsBase` accepts any matplotlib color string (`#RRGGBB`, `#RRGGBBAA`, `#RGB`, named colors, `C0`–`C9`, `tab:blue`, etc.) and normalizes to `#rrggbb` at definition time.
-
-```python
-# my_brand/sizes.py
-import mpl_brandpacker as mbp
-from mpl_brandpacker.sizes import MM_TO_INCH
-
-
-class Sizes(mbp.FigsizesBase):
-    half = (88 * MM_TO_INCH, 76 * MM_TO_INCH)
-    full = (181 * MM_TO_INCH, 76 * MM_TO_INCH)
-
-
-class FontSizes(mbp.SizesBase):
-    title = 10
-    body = 8
-    footer = 6.5
-
-    _scalers = {"presentation": 2.0}
-```
-
-`SizesBase.scaled()` is thread-safe — concurrent threads and async tasks each get their own scaled values.
-
-```python
-# my_brand/figure.py
-from mpl_brandpacker import BrandFigure, brand_method
-
-
-class MyFigure(BrandFigure):
-    @brand_method
-    def set_title(self, title, **kw):
-        self.mpl.suptitle(title, fontsize=10, weight="bold", x=0.02, ha="left", **kw)
-
-    @brand_method
-    def set_sources(self, sources, **kw):
-        self.text(
-            0.02,
-            0.02,
-            f"Source: {sources}",
-            fontsize=6.5,
-            color="#888",
-            transform=self.transFigure,
-            **kw,
-        )
-
-    @brand_method(overwrite="savefig")
-    def _branded_save(self, *args, **kw):
-        """Override savefig with branded defaults.
-
-        Pylance still shows the original Figure.savefig docstring
-        because the implementation is underscore-prefixed.
-        """
-        kw.setdefault("dpi", 300)
-        kw.setdefault("bbox_inches", "tight")
-        self.mpl.savefig(*args, **kw)
-```
-
-Use `@brand_method(overwrite="name")` to override a built-in method while keeping IDE autocompletion on the original.
-
-```python
-# my_brand/axes.py
-from mpl_brandpacker import BrandAxes, brand_method
-
-
-class MyAxes(BrandAxes):
-    @brand_method
-    def set_xlabel(self, label, **kw):
-        self.mpl.set_xlabel(label, fontsize=8, **kw)
-
-    @brand_method
-    def set_ylabel(self, label, **kw):
-        self.mpl.set_ylabel(label, fontsize=8, rotation="horizontal", **kw)
-
-
-def set_style(ax, **kw):
-    ax.grid(True, alpha=0.2)
-    for name, spine in ax.spines.items():  # polar axes have no "top" and "right"
-        if name in ("top", "right"):
-            spine.set_visible(False)
-```
-
-### 2. Configure
-
-```python
-# my_brand/__init__.py
-from pathlib import Path
-
-import mpl_brandpacker as mbp
-from my_brand.axes import MyAxes, set_style
-from my_brand.figure import MyFigure
-
-mbp.configure(
-    figure_cls=MyFigure,
-    axes_cls=MyAxes,
-    style_fn=set_style,
-    stylesheet=Path(__file__).parent,  # applies the .mplstyle, adds data/fonts/
-    pandas=True,  # also hook df.plot()
+brand = mbp.Brand(
+    colors={"primary": "#0b6e4f", "accent": "#e07a1f", "text": "#22303c"},
+    cycle=["primary", "accent"],
+    font="Georgia",
+    font_sizes={"title": 13, "body": 9},
+    figure_sizes_mm={"full": (160, 90), "half": (80, 80)},
+    source="Source: {}",
 )
 ```
 
-### 3. Re-export pyplot
+## Use it
 
 ```python
-# my_brand/pyplot.py
-from mpl_brandpacker.pyplot import *  # noqa
-from mpl_brandpacker.pyplot import gcf
+from acme import brand
 
-
-# pyplot-level shortcuts for brand methods (like plt.title in matplotlib)
-def title(title, **kw):
-    gcf().set_title(title, **kw)
-
-
-def sources(src, **kw):
-    gcf().set_sources(src, **kw)
+plt = brand.pyplot()
+fig, ax = plt.subplots(figsize=brand.figsize("half"))
+ax.plot([1, 2, 4])
+plt.title("Quarterly revenue")
+plt.subtitle("In CHF million")
+plt.source("Annual report")
 ```
 
-For IDE autocompletion of brand methods on `fig` and `ax`, add a `pyplot.pyi` stub file — see the [template](https://github.com/saemeon/mpl-brandpacker/tree/main/src/mpl_brandpacker/_template) for a complete example.
+There are three ways to apply a brand:
 
-### 4. Use it
+| Way | Reaches | Title of the figure |
+|---|---|---|
+| `plt = brand.pyplot()` | figures made with this `plt` | `plt.title` |
+| `brand.activate()` | every pyplot figure from now on, also those of pandas, seaborn and code that does not know the brand | `plt.suptitle`; `plt.title` stays the title of the axes |
+| `brand.apply(fig)` | one existing figure; its data keep their colours | `fig.set_title` |
+
+- `brand.activate()` patches nothing. It sets matplotlib's rcParams, with a function in `figure.hooks` that matplotlib calls for each new pyplot figure. `brand.deactivate()` restores them.
+- `brand.pyplot()` sets the rcParams too, so its colours and fonts also reach plots made with `matplotlib.pyplot`.
+- A `Figure()` made without pyplot needs `brand.apply(fig)`.
+- `brand.scaled(1.5)` is the same brand with larger fonts, e.g. for slides.
+
+The title, subtitle, footnote and source line can be set at any time. When the figure is drawn, the axes are fitted between them.
+
+## Tables
+
+`plt.table(df)` draws a pandas DataFrame in the design of the brand, with [mpltablekit](https://github.com/saemeon/mpltablekit). It returns the table of mpltablekit:
 
 ```python
-import my_brand.pyplot as plt
-
-fig, ax = plt.subplots()
-ax.plot([1, 2, 3], [4, 5, 6])
-ax.set_xlabel("Quarter")
-
-plt.title("Revenue")
-plt.sources("Bloomberg")
-plt.show()
+table = plt.table(df)
+table.rows[["Total"]].bold()
 ```
 
-Everything is branded. Original matplotlib methods are accessible via `.mpl`:
+![A table with the title, subtitle, colours and source line of the same brand](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/branded_table.png)
+
+For another look, give the brand a `table_theme`. Any other call of `plt.table` stays that of matplotlib.
+
+## More than values
+
+Subclass `mbp.Axes` or `mbp.Figure` to change or add methods:
 
 ```python
-fig.mpl.legend()  # original Figure.legend
-ax.mpl.set_xlabel()  # original Axes.set_xlabel
+class Axes(mbp.Axes):
+    def set_xlabel(self, xlabel, *args, **kwargs):
+        return super().set_xlabel(xlabel.upper(), *args, **kwargs)
+
+
+brand = mbp.Brand(..., axes_class=Axes)
 ```
 
-### 5. Tables
+Further rcParams go into `mbp.Brand(..., rc={"lines.linewidth": 2})`.
 
-With a `table_theme`, `plt.table(df)` draws a pandas DataFrame as a branded table, with [mpltablekit](https://github.com/saemeon/mpltablekit) (`pip install "mpl-brandpacker[table]"`):
+## Header and footer for any figure
+
+`mplfigurekit` puts a title, a subtitle, a footnote and a source line on a figure, and fits the axes between them. It needs no `Brand`.
 
 ```python
-import mpltablekit as mtk
+import seaborn as sns
+from mpl_brandpacker import mplfigurekit as mfk
 
-
-def style_table(t):
-    t.header[:].set(facecolor=Colors.primary, color="white", fontweight="bold")
-
-
-def table_theme():
-    return mtk.Theme(fontsize=FontSizes.body, align_by_type=True, style=style_table)
-
-
-mbp.configure(..., table_theme=table_theme)
+ax = sns.heatmap([[1, 2], [3, 4]])
+mfk.apply(ax)  # gives the existing figure the kit's class
+ax.figure.set_title("Quarterly revenue")
+ax.figure.set_subtitle("In CHF million")
+ax.figure.set_source("Annual report")
 ```
+
+For a house style, subclass its classes, and use them for new figures too:
 
 ```python
-fig, ax = plt.subplots()
-t = plt.table(df)
-t.rows[["Total"]].bold()
+class Axes(mfk.Axes):
+    def set_style(self):  # runs once for each axes
+        self.spines[["top", "right"]].set_visible(False)
+
+
+class Figure(mfk.Figure):
+    axes_class = Axes
+    theme = mfk.Theme(title={"color": "#1a5276"})
+
+
+fig, ax = plt.subplots(FigureClass=Figure)  # a new figure
+mfk.apply(other_fig, Figure)  # an existing one
 ```
-
-The brand template has such a theme in `tables.py`. Its `examples/demo.py` draws this table:
-
-![A table with the colours, title and source line of the example brand](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/branded_table.png)
-
-Give a `Theme`, or a function that returns one: the function sees the font sizes inside `FontSizes.scaled()`. Any other call of `plt.table` stays matplotlib's.
-
-### 6. Reset (notebooks)
-
-When iterating on your brand in a notebook, use `reset()` to start fresh:
-
-```python
-import mpl_brandpacker as mbp
-
-mbp.reset()                          # clears all hooks, reverts pandas
-mbp.configure(figure_cls=..., ...)   # re-configure
-```
-
-## What it provides
-
-| Export | Purpose |
-|---|---|
-| `configure()` | Wire everything up — one call |
-| `reset()` | Clear all hooks (for notebook iteration) |
-| `brand_method` | Decorator to auto-register methods for patching |
-| `BrandFigure` | Base class for figure methods (subclass of `Figure`) |
-| `BrandAxes` | Base class for axes methods (subclass of `Axes`) |
-| `ColorsBase` | Color enum — accepts any matplotlib color string, normalizes to hex |
-| `FigsizesBase` | Validated (w,h) size enum with `.plot()` |
-| `SizesBase` | Font sizes with thread-safe context-managed scaling |
-| `PrintableEnum` | Generic enum base |
-
-### Submodules (advanced)
-
-| Module | Purpose |
-|---|---|
-| `mpl_brandpacker.pyplot` | Branded drop-in for `matplotlib.pyplot` |
-| `mpl_brandpacker.pandas` | `use_for_pandas()` for `df.plot()` |
-| `mpl_brandpacker.patcher` | `brand_method`, `patch_method()`, `MethodProxy` |
-| `mpl_brandpacker.tables` | `draw_table()`: a DataFrame in the brand's table theme |
-| `mpl_brandpacker.style` | `apply_stylesheet()`, `register_stylesheet()` |
-| `mpl_brandpacker.sizes` | `MM_TO_INCH`, `POINTS_TO_INCH` |
-| `mpl_brandpacker.utils` | `get_text_bbox()`, `separate_kwargs()` |
-
-## How it works
-
-`configure()` builds two functions — `make_fig(fig)` and `make_ax(ax)` — that patch matplotlib objects using Python's descriptor protocol. When you `import my_brand.pyplot as plt`, three pyplot entry points are intercepted:
-
-- `figure()` → patches the new figure + wraps its axes creation methods
-- `gcf()` → patches the current figure
-- `gca()` → patches the current axes
-
-With a `table_theme`, `table(df)` also draws a DataFrame as a branded table.
-
-All other pyplot functions (`subplots`, `show`, `savefig`, etc.) work unchanged because they internally call `figure()` or `gcf()`.
-
-### `@brand_method` decorator
-
-```python
-@brand_method  # patches fig.set_title
-def set_title(self, title): ...
-
-
-@brand_method(overwrite="savefig")  # patches fig.savefig with this method
-def _branded_save(self, *a, **kw):  # underscore name → invisible to Pylance
-    self.mpl.savefig(*a, dpi=300)  # .mpl accesses the original
-```
-
-The `overwrite` parameter lets you override built-in matplotlib methods while keeping Pylance's autocompletion on the original signature.
-
-## Scaffold a new brand
-
-```bash
-python -m mpl_brandpacker.create_brand acme_corp --author "Jane Doe"
-```
-
-Generates a complete brand package from the built-in template with colors, sizes, figure, axes, header/footer layout, and a `pyplot.pyi` stub for IDE support.
-
-## Template
-
-See [src/mpl_brandpacker/_template/](https://github.com/saemeon/mpl-brandpacker/tree/main/src/mpl_brandpacker/_template) for a complete working example.

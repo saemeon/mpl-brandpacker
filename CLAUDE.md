@@ -5,20 +5,21 @@ kind: library
 stage: alpha
 naming reference: matplotlib
 
-Package a brand design into a `matplotlib.pyplot` drop-in: patcher, pyplot hooks, style registry and pandas hook for company-specific plot packages. Public on GitHub and PyPI.
+The design of a brand for matplotlib charts and tables, in one Python file of values (`Brand`), as a pyplot drop-in or for all pyplot figures. Public on GitHub and PyPI.
 
 ## Commands
 - Setup: `uv sync --group dev`
 - Tests: `uv run pytest -q`
 - Lint: `uv run prek run --all-files`
 - Docs: `uv run mkdocs build --strict` (published to `saemeon.github.io/mpl-brandpacker`)
-- New brand package: `uv run python -m mpl_brandpacker.create_brand` (no console script)
+- New brand file: `uv run python -m mpl_brandpacker.create_brand <name>` (no console script)
 
 ## Facts
 - Read `devdocs/memory.md` before larger tasks.
 - Extracted from snbplt. Never import snbplt, and snbplt never imports mpl-brandpacker (`toolkit/devdocs/architecture.md`).
-- `create_brand` copies `src/mpl_brandpacker/_template/`, the only copy of the template.
+- `create_brand` copies `src/mpl_brandpacker/_brand_template.py`.
+- `mplfigurekit/` (header, footer, classes) imports nothing from the rest of the package. Only `_activation.py` touches matplotlib's global state.
 - Python floor `>=3.13`, for users and development.
 - Made from pytemplate (`.copier-answers.yml`); `copier update` pulls template changes.
 - `MANIFEST.in` keeps CLAUDE.md, ROADMAP.md, `devdocs/` and `.claude/` out of the sdist. A new top-level dev file needs a line there.
-- Output is matplotlib figures: check visual changes by running the demo of a new brand (`_template/examples/demo.py`).
+- Output is matplotlib figures: check visual changes by running a new brand file, which draws a chart and a table.

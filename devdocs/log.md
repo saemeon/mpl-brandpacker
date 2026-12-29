@@ -59,9 +59,33 @@ Owner: repair first, then one brand file with values, applied as a drop-in or by
 - Each new test was seen failing: 38 on the old code, 6 on code broken on purpose. Results: see the next entry.
 
 ## [2026-12-29] decision | Python floor 3.13
-Owner: support for 3.13 and newer is enough. This replaces the decision of 2026-11-15 to keep 3.10 for users. The other floors are the first versions with wheels for Python 3.13: matplotlib 3.9.2, pandas 2.2.3, numpy 2.1. The `table` extra needs no Python marker any more.
+Owner: support for 3.13 and newer is enough. This replaces the decision of 2026-11-15 to keep 3.10 for users. The other floors are the first versions with wheels for Python 3.13: matplotlib 3.9.2 (raised to 3.11 the same day), pandas 2.2.3, numpy 2.1. The `table` extra needs no Python marker any more.
 Checks: 144 passed on Python 3.13 and on 3.14 (matplotlib 3.11.2, pandas 3.1.2). At the floors on 3.13: 138 passed and 6 table tests skipped without mpltablekit; 144 passed with it (it raises matplotlib to 3.10.0 and pandas to 3.0.0).
 
 ## [2026-12-29] decision | Design of the one-file brand
 Owner: (1) the brand file is a Python file, not TOML; (2) hard cut, since nobody uses 0.1; (3) real `Figure` and `Axes` subclasses instead of patched instances, and figures from other tools are changed in place; (4) the figure kit is called `mplfigurekit`, imported as `mfk`, and starts inside this package; (5) `plt.title` is the brand title in the drop-in for now.
 Trial for (3): setting `__class__` on existing figures and axes works in 17 of 17 cases on matplotlib 3.11.2 (pandas, seaborn, plotnine, scikit-learn, statsmodels, networkx, polar, 3D, twin axes, subfigures), with saving and pickling. Point 3 replaces "Runtime patching is unchanged" in the toolkit wiki (`wiki/tools/brand-family.md`); that page is not updated yet.
+
+## [2026-12-29] finding | No package offers the figure kit
+Searched PyPI, GitHub and the web; the source code was read, no package was run.
+- `djrhails-graphs` (MIT, 1 star) is closest: it measures title, subtitle and source. But it is one fixed look (The Economist), and its layout is `subplots_adjust`.
+- `bbcstyle` and `mpl-ornaments` place texts at fixed positions; one reserves a fixed 18 % at the top, the other no space.
+- UltraPlot has no subtitle or source line. plotnine has title, subtitle and caption, but only for its own charts.
+- `brand-yml` reads brand values; it draws nothing.
+- matplotlib has an open request for a subtitle and a caption since 2022 (matplotlib issue 23873).
+- Trial: three `fig.text` calls with constrained layout pass 7 of 18 cases; the kit passes 18. The difference is seaborn's `heatmap`, `clustermap` and `jointplot`, plotnine, a suptitle and figure legends.
+
+## [2026-12-29] done | mplfigurekit, core
+Classes `Figure` and `Axes`, `Theme`, and `apply()` for existing figures; the package knows nothing of pyplot or of the rest of brandpacker, so patching stays replaceable. Everything is placed at draw time, so the order of calls does not matter. matplotlib floor raised to 3.11 (owner). Tests: `tests/test_mplfigurekit.py`.
+- Open: logo; wrapping of a long title; `configure()` and the template still use the old code.
+
+## [2026-12-29] done | Brand, the one-file brand
+`brand.py` holds the values and `apply`; `_activation.py` holds all that touches matplotlib's global state, so how and when a brand is applied can change without touching the rest. `activate()` patches nothing: the rcParam `figure.hooks` names a function that matplotlib calls for each new pyplot figure. Tried: the hook also runs for functions imported before, for pandas and seaborn, and after `sns.set_theme()`; `plt.style.use("default")` and `plt.rcdefaults()` remove it together with the rest of the design.
+- Limit: a `Figure()` made without pyplot needs `brand.apply(fig)`.
+- Trial: one brand on 20 figures (pandas, seaborn, plotnine, scikit-learn, statsmodels, layouts), 20 of 20 with `activate()` and with `apply()`.
+- Open: `create_brand` and the template still make the old form; runner and auto-load are not built. A `matplotlibrc` file can name a hook too, so auto-load may need no start-up file.
+
+## [2026-12-29] done | Old brand code removed
+Hard cut (owner): `configure()`, the patcher, the enums, the pandas hook and the package template are gone; the last commit with them is `cb320d0`. `create_brand` now writes one brand file that draws an example chart and table when run. No other repo in `~/Git` imports mpl-brandpacker. This closes the open point on `create_brand` in the entry above.
+- Not carried over: thread-safe font scaling as a context manager (`brand.scaled()` returns a new brand instead), swatch and size plots of the enums, `.mplstyle` files.
+- Open: runner, auto-load, logo, wrapping of a long title.
