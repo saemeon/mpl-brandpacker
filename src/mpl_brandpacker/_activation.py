@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from matplotlib.figure import Figure
 
-    from mpl_brandpacker.brand import Brand
+    from mpl_brandpacker.brand import Brand, _Content
 
 # matplotlib calls the functions in this rcParam with each new figure of pyplot
 _HOOKS = "figure.hooks"
@@ -92,7 +92,7 @@ def make_pyplot(brand: Brand) -> ModuleType:
         return brand_plain(brand, mpl_pyplot.gcf())
 
     def title(
-        label: str,
+        label: _Content,
         fontdict: dict[str, Any] | None = None,
         loc: str | None = None,
         **kwargs: Any,
@@ -100,15 +100,15 @@ def make_pyplot(brand: Brand) -> ModuleType:
         """Set the title of the figure; the brand decides on its position."""
         return plt.gcf().suptitle(label, fontdict=fontdict, loc=loc, **kwargs)
 
-    def subtitle(label: str, **kwargs: Any) -> Any:
+    def subtitle(label: _Content, **kwargs: Any) -> Any:
         """Set the subtitle of the figure."""
         return plt.gcf().set_subtitle(label, **kwargs)
 
-    def footnote(label: str, **kwargs: Any) -> Any:
+    def footnote(label: _Content, **kwargs: Any) -> Any:
         """Set the footnote of the figure."""
         return plt.gcf().set_footnote(label, **kwargs)
 
-    def source(label: str, **kwargs: Any) -> Any:
+    def source(label: _Content, **kwargs: Any) -> Any:
         """Set the source line of the figure."""
         return plt.gcf().set_source(label, **kwargs)
 

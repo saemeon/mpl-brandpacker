@@ -130,8 +130,7 @@ def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
             ax.set(xlabel="x", ylabel="y", title="axes title", yticks=[0, 5, 10])
             fig.legend()
             ax.legend()
-            # the kit does not know the scale of the brand here
-            ax.line_label(pad=4 * scale, leader=False)
+            ax.line_label()
         fig.set_text("side", "Side")
         fig.set_title("Title")
         fig.set_subtitle("Subtitle")

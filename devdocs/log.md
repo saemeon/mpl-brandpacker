@@ -158,3 +158,10 @@ Released (owner); `mplfigurekit>=0.1` replaces the path source, so this repo can
 - `ax.line_label()` works with `pyplot()`, `activate()`, `run` and `apply`. In a scaled brand, its texts grow, but not its distance to the axes and its leader lines.
 - The title of a panel no longer follows the notes. It has the look of the kit, not the body size and the text colour of the brand, since `Theme` has no value for it.
 - After `apply(fig)`, new texts have the font of matplotlib, as before: also a panel title and line labels. A second `apply(fig)` gives them that of the brand.
+
+## [2026-12-29] revisit | Panel titles, named sizes and words with a look of their own
+With mplfigurekit at `4a5e0df` (0.2, not released yet). This replaces three findings of the entry above.
+- The title of a panel has the look of an axes title without a panel: `Brand` gives the `axes.title*` of its rcParams to `Theme.panel_title`. So it needs no value of its own. In a panel it goes from 10 points to the size of the body.
+- A named font size, e.g. `"small"` in `legend`, is relative to the body of the brand in each scale, also with `apply(fig)`: `Brand.theme` resolves it with `font.size` of the unscaled brand.
+- The distance and the leaders of `ax.line_label()` grow with a scaled brand; the picture test of `scaled` covers it.
+- `plt.title`, `subtitle`, `footnote`, `source` and `Brand(source=)` take a list of parts. An axes title takes one only with `"title"` in `panel`; otherwise the kit raises an error, also for `plt.title` after `activate()`.

@@ -28,6 +28,8 @@ this version: write a new brand file with `python -m mpl_brandpacker.create_bran
 - `Brand(body=..., panel=..., within=...)`: items beside the axes, rows around each
   single axes, and a header that starts and ends with the axes. `spacing` has
   `panel_pad`. `ax.set_title` and `ax.legend` fill the rows of a panel.
+- Words with a look of their own in the title, the notes and `Brand(source=...)`: give a
+  list of parts, e.g. `[("Note:", {"fontweight": "bold"}), " Provisional"]`.
 - `Brand(legend=...)`: the look of all legends. `ax.line_label()` of mplfigurekit labels
   lines at their ends.
 - `brand.scaled(1.5)`: all but the figure size larger, e.g. for slides.

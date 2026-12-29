@@ -78,6 +78,8 @@ _SIZES = (
         if re.match(r"boxplot\..*(width|size)$", name)
     ),
 )
+# A text, or its parts, each one alone or with properties of its own.
+type _Content = str | Sequence[str | tuple[str, Mapping[str, Any]]]
 _ROLES = {"text": "#1a1a1a", "muted": "#595959", "grid": "#e0e0e0"}
 
 
@@ -195,13 +197,13 @@ class Figure(mfk.Figure):
 
     brand: Brand
 
-    def suptitle(self, t: str, **kwargs: Any) -> Any:
+    def suptitle(self, t: _Content, **kwargs: Any) -> Any:
         """Set the title as `set_title` does; the brand decides on its position.
 
         Parameters
         ----------
-        t : str
-            Text of the title.
+        t : str or list
+            Text of the title, or its parts as for `mplfigurekit.Figure.set_text`.
         **kwargs
             `~matplotlib.text.Text` properties. Those of the position, e.g. *x*, *y*
             and *loc*, are accepted and have no effect.
@@ -242,8 +244,9 @@ class Brand:
     figure_sizes_mm : mapping
         Width and height by name, in mm. The first one is the size of a figure
         without a given size.
-    source : str
-        Format string of the source line, with ``{}`` for the source.
+    source : str or list
+        Format string of the source line, with ``{}`` for the source. It can have parts,
+        e.g. ``[("Source:", {"fontweight": "bold"}), " {}"]``.
     header, footer : list, optional
         Rows from top to bottom, as for `mplfigurekit.Theme`, e.g.
         ``[mfk.Text("title", weight="normal"), mfk.Row(["subtitle", "date"])]``. If
@@ -254,14 +257,15 @@ class Brand:
     panel : list, optional
         Rows around each single axes, as for `mplfigurekit.Theme`, e.g.
         ``["title", "axes", "legend"]``: ``ax.set_title`` and ``ax.legend`` fill them.
-        If None, an axes has the title and the legend of matplotlib.
+        If None, an axes has the title and the legend of matplotlib. The title has the
+        look of the ``axes.title*`` of *rc* in both.
     within : {"figure", "axes", "labels"}
         What the rows of the header and the footer are between: the margins of the
         figure, the edges of the axes, or those of the axes with their labels.
     legend : mapping
         `~matplotlib.legend.Legend` properties for each legend, e.g.
-        ``{"fontsize": 8, "labelcolor": "linecolor"}``, with font sizes in points. They
-        win over the ``legend.*`` of *rc*.
+        ``{"fontsize": 8, "labelcolor": "linecolor"}``. They win over the ``legend.*``
+        of *rc*.
     spacing : mapping
         Distances in points for ``"margin"``, ``"gap"``, ``"column_gap"``, ``"pad"``
         and ``"panel_pad"``, as for `mplfigurekit.Theme`.
@@ -269,7 +273,8 @@ class Brand:
         If True, the axes keep the side margins of the header too. It needs the
         constrained or the tight layout.
     wrap : bool
-        If True, a long title, subtitle, footnote or source breaks into lines.
+        If True, a long title, subtitle, footnote or source breaks into lines, and so
+        do the texts of *panel*.
     logo : path-like or array, optional
         Image for one corner of each figure, e.g. a PNG file with a transparent
         background. matplotlib cannot read SVG. ``fig.set_logo(None)`` removes it from
@@ -298,7 +303,7 @@ class Brand:
     figure_sizes_mm: Mapping[str, tuple[float, float]] = dataclasses.field(
         default_factory=lambda: {"default": (160, 100)}
     )
-    source: str = "Source: {}"
+    source: _Content = "Source: {}"
     header: Sequence[Any] | None = None
     footer: Sequence[Any] | None = None
     body: Any = "axes"
@@ -350,6 +355,17 @@ class Brand:
     @functools.cached_property
     def rcparams(self) -> dict[str, Any]:
         """The design as matplotlib's rcParams."""
+        rcparams = dict(self._unscaled)
+        if self.scale != 1:
+            for name in _SIZES:
+                size = rcparams.get(name, mpl.rcParamsDefault[name])
+                if not isinstance(size, str):  # "large" follows font.size
+                    rcparams[name] = size * self.scale
+        return rcparams
+
+    @functools.cached_property
+    def _unscaled(self) -> dict[str, Any]:
+        """The rcParams before `scale`."""
         body = self._font_size("body")
         text, grid = self._role("text"), self._role("grid")
         colors = [self.colors.get(color, color) for color in self.cycle]
@@ -384,11 +400,6 @@ class Brand:
             "figure.figsize": self.figsize(next(iter(self.figure_sizes_mm))),
             **self.rc,
         }
-        if self.scale != 1:
-            for name in _SIZES:
-                size = rcparams.get(name, mpl.rcParamsDefault[name])
-                if not isinstance(size, str):  # "large" follows font.size
-                    rcparams[name] = size * self.scale
         return rcparams
 
     @functools.cached_property
@@ -404,6 +415,7 @@ class Brand:
             footer=self.footer,
             body=self.body,
             panel=self.panel,
+            panel_title=self._panel_title,
             within=self.within,
             legend=self.legend,
             **cast("Any", self.spacing),
@@ -413,7 +425,9 @@ class Brand:
             logo_height=self.logo_height_mm / _MM_PER_INCH * 72,
             logo_corner=self.logo_corner,
         )
-        return theme if self.scale == 1 else theme.scaled(self.scale)
+        # a size with a name, e.g. "small", is relative to the body of the brand
+        with mpl.rc_context({"font.size": self._unscaled["font.size"]}):
+            return theme.scaled(self.scale)
 
     def figsize(self, name: str) -> tuple[float, float]:
         """Return the figure size *name* in inches, for *figsize* of matplotlib."""
@@ -504,6 +518,20 @@ class Brand:
             "fontfamily": self.rcparams["font.family"],
             "wrap": self.wrap,
         }
+
+    @property
+    def _panel_title(self) -> dict[str, Any]:
+        """The look of the title of an axes, as without a *panel*."""
+        rc = self._unscaled
+        color = rc["axes.titlecolor"]
+        look = {
+            "fontsize": rc["axes.titlesize"],
+            "fontweight": rc["axes.titleweight"],
+            "color": rc["text.color"] if color == "auto" else color,
+            "fontfamily": rc["font.family"],
+            "wrap": self.wrap,
+        }
+        return look
 
     def _font_size(self, name: str) -> float:
         return self.font_sizes.get(name, _FONT_SIZES[name])

@@ -101,6 +101,8 @@ In all ways, a setting that the code makes later wins too, as in plain matplotli
 
 The title, subtitle, footnote and source line can be set at any time. When the figure is drawn, the axes are fitted between them.
 
+Words can have a look of their own: give a text as a list of parts, e.g. `plt.footnote([("Note:", {"fontweight": "bold"}), " Provisional"])`; `Brand(source=...)` takes such a list too.
+
 Wrapping and the logo are off until you ask for them:
 
 ```python
@@ -194,7 +196,7 @@ left.legend()
 ![Two line charts with a title each, and the title of the figure in a column at their left](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/body_and_panels.png)
 
 - Without a `panel`, `ax.set_title` and `ax.legend` are those of matplotlib. With it, they go into their rows. With a place of your own, e.g. `loc="left"`, they are placed as in matplotlib; pandas does so for its legends.
-- `ax.set_text("subtitle", "...")` fills further rows of a panel, in the look of the notes. The title of a panel is bold, with 10 points; `mfk.Text("title", size=9, color="grey")` in its place gives it another look.
+- `ax.set_text("subtitle", "...")` fills further rows of a panel, in the look of the notes. The title of a panel looks as that of an axes without one: bold, in the size of the body. The `axes.title*` of `rc` change both.
 - `brand.apply(fig)` leaves titles and legends that are there already in their places.
 
 `mfk.Image`, `mfk.Space` and coloured rows and columns also go into these lists; see the [gallery of mplfigurekit](https://saemeon.github.io/mplfigurekit/auto_examples/index.html).
@@ -210,7 +212,7 @@ brand = mbp.Brand(
 )
 ```
 
-Set legends here, and not with `legend.*` in `rc`: `legend` wins, also over the rows of a header or a panel, and an argument of `ax.legend` wins over both. Without a `fontsize`, a legend has that of the body. Give font sizes in points, so that `brand.scaled` enlarges them right.
+Set legends here, and not with `legend.*` in `rc`: `legend` wins, also over the rows of a header or a panel, and an argument of `ax.legend` wins over both. Without a `fontsize`, a legend has that of the body; a size with a name, e.g. `"small"`, is relative to it.
 
 `ax.line_label()` writes the names of lines at their ends, in their colours, instead of a legend.
 
