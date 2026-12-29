@@ -1,8 +1,10 @@
 """Generic hook into pandas df.plot() for brand styling.
 
-Patches ``pandas.plotting._matplotlib.core.MPLPlot.generate`` to apply
-the brand's make_fig/make_ax/style hooks (from :func:`mpl_brandpacker.configure`)
-after pandas creates the plot.
+Wraps ``pandas.plotting._matplotlib.core.MPLPlot.generate``: the brand's
+make_fig/make_ax hooks (from :func:`mpl_brandpacker.configure`) patch the figure and
+axes, then pandas draws with its own code, so its legend and labels go through the
+brand's methods. Needs pandas 2.2 or newer, where the figure exists before the plot
+is drawn.
 
 Usage::
 
@@ -16,7 +18,6 @@ Usage::
 
 from __future__ import annotations
 
-import copy
 import logging
 
 import pandas.plotting._matplotlib as pd_mpl
@@ -36,48 +37,42 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
+# Keywords of df.plot() that go to the figure, if the brand has the method set_<name>.
+_FIGURE_TEXTS = ("title", "subtitle", "sources", "footnote")
+
+_mpl_generate = pd_mpl.core.MPLPlot.generate
+
+
 def _patched_generate(self: pd_mpl.core.MPLPlot) -> None:
-    """Generate the pandas plot like MPLPlot.generate, with brand styling."""
+    """Brand the figure and axes, let pandas draw, then style the axes."""
     from mpl_brandpacker.utils import separate_kwargs
 
-    make_fig = get_make_fig()
-    make_ax = get_make_ax()
     style_fn = get_style_fn()
+    style_kw, self.kwds = separate_kwargs(functions=[style_fn], **self.kwds)
 
-    # --- pandas internals, part 1 ---
-    self._args_adjust()  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
-    self._compute_plot_data()
-    self._setup_subplots()  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
-
-    # Separate brand kwargs from pandas kwargs
-    style_kw, self.kwds = separate_kwargs(
-        functions=[style_fn],
-        **self.kwds,
-    )
-
-    # Patch fig/ax
-    make_fig(self.fig)
+    fig = get_make_fig()(self.fig)
     patch_legend = len(self.axes) == 1
     for ax in self.axes:
-        make_ax(ax, patch_legend=patch_legend)
+        get_make_ax()(ax, patch_legend=patch_legend)
 
-    # --- pandas internals, part 2 ---
-    self._make_plot()  # type: ignore[call-arg]  # ty:ignore[missing-argument]
-    self._add_table()
-    if self.legend and patch_legend:
-        for ax in self.axes:
-            ax.legend()
-    else:
-        self._make_legend()
-    self._adorn_subplots()  # type: ignore[call-arg]  # ty:ignore[missing-argument]
+    texts = {}
+    for name in _FIGURE_TEXTS:
+        if not hasattr(fig, f"set_{name}"):
+            continue
+        if name == "title":
+            # with subplots, a list of titles is one per axes and stays with pandas
+            if isinstance(self.title, str):
+                texts[name], self.title = self.title, None
+        elif name in self.kwds:
+            texts[name] = self.kwds.pop(name)
 
-    # --- apply brand style to each axes ---
+    _mpl_generate(self)
+
+    # again, since pandas changes some of it (e.g. the grid) while it draws
     for ax in self.axes:
         style_fn(ax, **style_kw)
-
-
-# Store original for reset
-_mpl_generate = copy.deepcopy(pd_mpl.core.MPLPlot.generate)
+    for name, text in texts.items():
+        getattr(fig, f"set_{name}")(text)
 
 
 def use_for_pandas() -> None:

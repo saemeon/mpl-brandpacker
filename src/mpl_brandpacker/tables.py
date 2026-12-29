@@ -33,10 +33,7 @@ def draw_table(data: pd.DataFrame, ax: Axes, **kwargs: Any) -> Table:
     try:
         import mpltablekit as mtk
     except ImportError as err:
-        msg = (
-            "branded tables need mpltablekit, on Python 3.11 or newer: "
-            'pip install "mpl-brandpacker[table]"'
-        )
+        msg = 'branded tables need mpltablekit: pip install "mpl-brandpacker[table]"'
         raise ImportError(msg) from err
 
     kwargs.setdefault("theme", _config.get_table_theme())

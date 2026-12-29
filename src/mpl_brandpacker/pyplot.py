@@ -40,17 +40,15 @@ from __future__ import annotations
 
 import importlib.util
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-import matplotlib.pyplot
+from matplotlib import pyplot as _mpl_pyplot
 from matplotlib.pyplot import *  # noqa
 
 from mpl_brandpacker import tables
 from mpl_brandpacker._config import get_make_ax, get_make_fig, is_configured
 
 if TYPE_CHECKING:
-    from typing import Any
-
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
 
@@ -64,46 +62,41 @@ if not is_configured():
         stacklevel=2,
     )
 
-_spec_plt = importlib.util.find_spec("matplotlib")
-_bp_matplotlib = importlib.util.module_from_spec(_spec_plt)  # type: ignore[arg-type]
-_spec_plt.loader.exec_module(_bp_matplotlib)  # type: ignore[union-attr]
-sys.modules["_bp_matplotlib"] = _bp_matplotlib
-
-import _bp_matplotlib.pyplot  # noqa  # type: ignore[import-not-found]  # ty:ignore[unresolved-import]
+# A second copy of matplotlib's pyplot, so that `figure`, `gcf` and `gca` can be
+# replaced for the brand while matplotlib.pyplot stays as it is. The functions of
+# pyplot look these names up in their own module, so replacing them there reaches
+# `subplots`, `plot` and all others. The copy sits inside the matplotlib package: its
+# relative import `.ticker` then finds matplotlib's own module, not a second one.
+_NAME = "matplotlib._brand_pyplot"
+_spec = importlib.util.spec_from_file_location(_NAME, _mpl_pyplot.__file__)
+_brand_pyplot: Any = importlib.util.module_from_spec(_spec)  # type: ignore[arg-type]
+sys.modules[_NAME] = _brand_pyplot
+_spec.loader.exec_module(_brand_pyplot)  # type: ignore[union-attr]
 
 
 def _patched_gcf() -> Figure:
     """Get the current figure, patch it."""
-    fig = matplotlib.pyplot.gcf()  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
+    fig = _mpl_pyplot.gcf()
     return get_make_fig()(fig)
-
-
-_bp_matplotlib.pyplot.gcf = _patched_gcf  # type: ignore[attr-defined]
 
 
 def _patched_gca(**kwargs: Any) -> Axes:
     """Get the current axes, patch it."""
-    ax = matplotlib.pyplot.gca(**kwargs)  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
+    ax = _mpl_pyplot.gca(**kwargs)
     return get_make_ax()(ax)
-
-
-_bp_matplotlib.pyplot.gca = _patched_gca  # type: ignore[attr-defined]
 
 
 def _patched_figure(*args: Any, **kwargs: Any) -> Figure:
     """Create a new figure, patch it."""
-    fig = matplotlib.pyplot.figure(*args, **kwargs)  # type: ignore[attr-defined]  # ty:ignore[unresolved-attribute]
+    fig = _mpl_pyplot.figure(*args, **kwargs)
     return get_make_fig()(fig)
 
 
-_bp_matplotlib.pyplot.figure = _patched_figure  # type: ignore[attr-defined]
+_brand_pyplot.gcf = _patched_gcf
+_brand_pyplot.gca = _patched_gca
+_brand_pyplot.figure = _patched_figure
+_brand_pyplot.table = tables.brand_table(_mpl_pyplot.table, _patched_gca)
 
 
-_bp_matplotlib.pyplot.table = tables.brand_table(  # type: ignore[attr-defined]
-    matplotlib.pyplot.table,  # type: ignore[attr-defined]  # ty:ignore[possibly-missing-submodule]
-    _patched_gca,
-)
-
-
-# Import all objects from _bp_matplotlib.pyplot AFTER the overrides
-from _bp_matplotlib.pyplot import *  # noqa  # type: ignore[import-not-found]  # ty:ignore[unresolved-import]
+# Import all objects of the copy AFTER the overrides
+from matplotlib._brand_pyplot import *  # noqa  # type: ignore[import-not-found]  # ty:ignore[unresolved-import]

@@ -55,7 +55,8 @@ def configure(
     figure_cls :
         Your BrandFigure subclass (e.g. ``MyFigure``).
         mpl-brandpacker will create a ``make_fig`` function that calls
-        ``patch_figure(fig, figure_cls)`` for you.
+        ``patch_figure(fig, figure_cls)`` for you. If None, figures get no brand
+        methods, but their axes are still styled.
     axes_cls :
         Your BrandAxes subclass (e.g. ``MyAxes``).
         mpl-brandpacker will create a ``make_ax`` function that calls
@@ -64,8 +65,10 @@ def configure(
         Optional ``(ax, **kw) -> None`` applied after axes patching.
         Also used by pandas ``df.plot()`` when ``pandas=True``.
     stylesheet :
-        Path to directory containing ``.mplstyle`` file and ``data/fonts/``.
-        Calls ``register_stylesheet(path)`` for you.
+        Directory with the brand's ``.mplstyle`` file and ``data/fonts/``, or the
+        ``.mplstyle`` file itself, which is needed if the directory holds several.
+        The fonts are registered and the style is applied to
+        ``matplotlib.rcParams``, so ``matplotlib.pyplot`` uses it too.
     pandas :
         If True, also hook ``df.plot()`` so it applies brand styling.
     make_fig :
@@ -109,12 +112,12 @@ def configure(
     # --- Build make_ax first (needed by make_fig) ---
     if make_ax is not None:
         _make_ax = make_ax
-    elif axes_cls is not None:
-        from mpl_brandpacker.axes import patch_axes
+    else:
+        from mpl_brandpacker.axes import BrandAxes, patch_axes
 
         def _auto_make_ax(
             ax: Axes,
-            _cls: type = axes_cls,
+            _cls: type = axes_cls or BrandAxes,
             _style: Callable | None = style_fn,
             **kw: Any,
         ) -> Axes:
@@ -122,12 +125,6 @@ def configure(
             return ax
 
         _make_ax = _auto_make_ax
-    else:
-
-        def _passthrough_ax(ax: Axes, **kw: Any) -> Axes:
-            return ax
-
-        _make_ax = _passthrough_ax
 
     _style_fn = style_fn or _make_ax
     _table_theme = table_theme
@@ -135,28 +132,25 @@ def configure(
     # --- Build make_fig (passes make_ax for axes auto-patching) ---
     if make_fig is not None:
         _make_fig = make_fig
-    elif figure_cls is not None:
-        from mpl_brandpacker.figure import patch_figure
+    else:
+        from mpl_brandpacker.figure import BrandFigure, patch_figure
 
         def _auto_make_fig(
-            fig: Figure, _cls: type = figure_cls, _max: Callable | None = _make_ax
+            fig: Figure,
+            _cls: type = figure_cls or BrandFigure,
+            _max: Callable | None = _make_ax,
         ) -> Figure:
             patch_figure(fig, _cls, make_ax=_max)
             return fig
 
         _make_fig = _auto_make_fig
-    else:
 
-        def _passthrough_fig(fig: Figure) -> Figure:
-            return fig
+    # --- Use the stylesheet ---
+    from mpl_brandpacker import style
 
-        _make_fig = _passthrough_fig
-
-    # --- Register stylesheet ---
+    style.restore_rcparams()
     if stylesheet is not None:
-        from mpl_brandpacker.style import register_stylesheet
-
-        register_stylesheet(Path(stylesheet))
+        style.apply_stylesheet(Path(stylesheet))
 
     # --- Hook pandas ---
     if pandas:
@@ -207,8 +201,8 @@ def is_configured() -> bool:
 def reset() -> None:
     """Reset mpl-brandpacker to unconfigured state.
 
-    Clears all hooks set by :func:`configure` and reverts the pandas
-    ``df.plot()`` patch if it was applied. After calling this, you can
+    Clears all hooks set by :func:`configure`, restores the ``rcParams`` that its
+    stylesheet changed, and reverts the pandas ``df.plot()`` patch if it was applied. After calling this, you can
     call :func:`configure` again with different settings.
     """
     global _make_fig, _make_ax, _style_fn, _table_theme
@@ -216,6 +210,10 @@ def reset() -> None:
     _make_ax = None
     _style_fn = None
     _table_theme = None
+
+    from mpl_brandpacker import style
+
+    style.restore_rcparams()
 
     # Revert pandas patch if it was applied
     try:

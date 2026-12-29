@@ -42,3 +42,26 @@ Owner pushed `7f61552` and published the GitHub release `v0.1.0`. Checks, Test, 
 - `examples/` is gone. `examples/demo.py` only showed `examples/my_brand_example`, and both failed at the import of `my_brand_example_example`. The template has its own demo.
 - `create_brand` renames `my_brand` in `pyplot.pyi`. `tests/test_create_brand.py` failed before the fix.
 - `mkdocs build --strict` passes: `mkdocs.yml` no longer names a favicon and a stylesheet that do not exist, and two docstring examples are numpydoc sections.
+
+## [2026-12-29] finding | Review of 0.1.0 by four models
+Report and raw reviews: `tmp/review-2026-12-29/SUMMARY.md` (not tracked). The aim is right; the first chart of a new brand was broken, `df.plot()` failed on current pandas, and there is no simple configuration. No test ran the demo or `df.plot()`.
+
+## [2026-12-29] decision | Repair 0.1, then a one-file brand in 0.2
+Owner: repair first, then one brand file with values, applied as a drop-in or by patching matplotlib, also without a change in the user's code. The default look is neutral: no bar at the top left, not similar to snbplt. Draft design: `tmp/review-2026-12-29/DESIGN-0.2.md`, with open decisions.
+
+## [2026-12-29] done | Repairs after the review
+- pyplot: the second copy is `pyplot.py` alone, loaded as `matplotlib._brand_pyplot`. A full second matplotlib had its own `ticker` module, so `Axis.set_major_locator` refused `plt.MaxNLocator`.
+- pandas: `generate` is wrapped, not copied. The figure and axes are patched before pandas draws; this needs pandas 2.2, where they exist by then.
+- stylesheet: applied by `configure`, undone by `reset`.
+- template: header and footer are axes added with `fig.add_artist`, so they are not in `fig.axes` and never current. The axes are scaled into the rest of the figure, not shrunk by a fixed height. The line above the title is gone.
+- A CI job tests the lowest and the newest versions.
+- Not done, left for 0.2: brand classes that are real classes, a title set before the axes exist, scaling of tick labels, a font and colour cycle in the template.
+- Each new test was seen failing: 38 on the old code, 6 on code broken on purpose. Results: see the next entry.
+
+## [2026-12-29] decision | Python floor 3.13
+Owner: support for 3.13 and newer is enough. This replaces the decision of 2026-11-15 to keep 3.10 for users. The other floors are the first versions with wheels for Python 3.13: matplotlib 3.9.2, pandas 2.2.3, numpy 2.1. The `table` extra needs no Python marker any more.
+Checks: 144 passed on Python 3.13 and on 3.14 (matplotlib 3.11.2, pandas 3.1.2). At the floors on 3.13: 138 passed and 6 table tests skipped without mpltablekit; 144 passed with it (it raises matplotlib to 3.10.0 and pandas to 3.0.0).
+
+## [2026-12-29] decision | Design of the one-file brand
+Owner: (1) the brand file is a Python file, not TOML; (2) hard cut, since nobody uses 0.1; (3) real `Figure` and `Axes` subclasses instead of patched instances, and figures from other tools are changed in place; (4) the figure kit is called `mplfigurekit`, imported as `mfk`, and starts inside this package; (5) `plt.title` is the brand title in the drop-in for now.
+Trial for (3): setting `__class__` on existing figures and axes works in 17 of 17 cases on matplotlib 3.11.2 (pandas, seaborn, plotnine, scikit-learn, statsmodels, networkx, polar, 3D, twin axes, subfigures), with saving and pickling. Point 3 replaces "Runtime patching is unchanged" in the toolkit wiki (`wiki/tools/brand-family.md`); that page is not updated yet.

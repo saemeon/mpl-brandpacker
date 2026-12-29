@@ -12,5 +12,5 @@ keywords: ''
 license: MIT
 module_name: mpl_brandpacker
 package_name: mpl-brandpacker
-python_min: '3.10'
+python_min: '3.13'
 use_docs: true

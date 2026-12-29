@@ -20,77 +20,63 @@ class MyFigure(BrandFigure):
     @brand_method
     def set_title(self, title: str, **kw: Any) -> None:
         """Set the title in the header, above the subtitle if one is set."""
-        self._brand_title = title
-        h = Header.get_or_create(self, height=0.5)
-        h.clear()
-        h.ax.axhline(0.95, xmin=0, xmax=0.12, color=Colors.primary, linewidth=4)
-        h.text(
-            title,
-            y=0.6,
-            fontsize=FontSizes.title,
-            weight="bold",
-            color=Colors.dark,
-            **kw,
-        )
-        subtitle = getattr(self, "_brand_subtitle", None)
-        if subtitle:
-            h.text(subtitle, y=0.15, fontsize=FontSizes.subtitle, color=Colors.gray)
+        _set_text(self, "title", title, kw)
 
     @brand_method
     def set_subtitle(self, subtitle: str, **kw: Any) -> None:
         """Set the subtitle in the header, below the title if one is set."""
-        self._brand_subtitle = subtitle
-        title = getattr(self, "_brand_title", None)
-        if title:
-            self.set_title(title)
-        else:
-            h = Header.get_or_create(self, height=0.5)
-            h.text(
-                subtitle, y=0.5, fontsize=FontSizes.subtitle, color=Colors.gray, **kw
-            )
+        _set_text(self, "subtitle", subtitle, kw)
 
     @brand_method
     def set_sources(self, sources: str, **kw: Any) -> None:
         """Set the sources line in the footer, next to the footnote if one is set."""
-        self._brand_sources = sources
-        f = Footer.get_or_create(self, height=0.25)
-        f.clear()
-        f.text(
-            f"Source: {sources}",
-            y=0.5,
-            fontsize=FontSizes.footer,
-            color=Colors.gray,
-            **kw,
-        )
-        footnote = getattr(self, "_brand_footnote", None)
-        if footnote:
-            f.text(
-                footnote,
-                x=0.98,
-                y=0.5,
-                ha="right",
-                fontsize=FontSizes.footer,
-                color=Colors.gray,
-            )
+        _set_text(self, "sources", f"Source: {sources}", kw)
 
     @brand_method
     def set_footnote(self, footnote: str, **kw: Any) -> None:
         """Set the footnote at the right of the footer."""
-        self._brand_footnote = footnote
-        sources = getattr(self, "_brand_sources", None)
-        if sources:
-            self.set_sources(sources)
-        else:
-            f = Footer.get_or_create(self, height=0.25)
-            f.text(
-                footnote,
-                x=0.98,
-                y=0.5,
-                ha="right",
-                fontsize=FontSizes.footer,
-                color=Colors.gray,
-                **kw,
-            )
+        _set_text(self, "footnote", footnote, kw)
+
+
+def _set_text(fig: Figure, name: str, text: str, kw: dict[str, Any]) -> None:
+    """Draw the header or the footer again, with the text *name* and those set before.
+
+    A function and not a method: the brand methods are bound to a plain matplotlib
+    Figure, which has no other methods of ``MyFigure``.
+    """
+    in_header = name in ("title", "subtitle")
+    if in_header:
+        region = Header.get_or_create(fig, height=0.5)
+    else:
+        region = Footer.get_or_create(fig, height=0.25)
+    region.texts[name] = (text, kw)
+
+    # read here, so they follow FontSizes.scaled()
+    looks: dict[str, dict[str, Any]] = {
+        "title": {
+            "y": 0.6 if "subtitle" in region.texts else 0.5,
+            "fontsize": FontSizes.title,
+            "weight": "bold",
+            "color": Colors.dark,
+        },
+        "subtitle": {
+            "y": 0.15 if "title" in region.texts else 0.5,
+            "fontsize": FontSizes.subtitle,
+            "color": Colors.gray,
+        },
+        "sources": {"fontsize": FontSizes.footer, "color": Colors.gray},
+        "footnote": {
+            "x": 0.98,
+            "ha": "right",
+            "fontsize": FontSizes.footer,
+            "color": Colors.gray,
+        },
+    }
+    region.clear()
+    for key, look in looks.items():
+        if key in region.texts:
+            string, options = region.texts[key]
+            region.text(string, **{**look, **options})
 
 
 def make_fig(fig: Figure) -> Figure:

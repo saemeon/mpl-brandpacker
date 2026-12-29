@@ -43,6 +43,7 @@ Colors.plot()  # → swatch grid for documentation
 
 ```python
 # my_brand/sizes.py
+import mpl_brandpacker as mbp
 from mpl_brandpacker.sizes import MM_TO_INCH
 
 
@@ -114,22 +115,26 @@ class MyAxes(BrandAxes):
 
 def set_style(ax, **kw):
     ax.grid(True, alpha=0.2)
-    for spine in ("top", "right"):
-        ax.spines[spine].set_visible(False)
+    for name, spine in ax.spines.items():  # polar axes have no "top" and "right"
+        if name in ("top", "right"):
+            spine.set_visible(False)
 ```
 
 ### 2. Configure
 
 ```python
 # my_brand/__init__.py
-import mpl_brandpacker as mbp
 from pathlib import Path
+
+import mpl_brandpacker as mbp
+from my_brand.axes import MyAxes, set_style
+from my_brand.figure import MyFigure
 
 mbp.configure(
     figure_cls=MyFigure,
     axes_cls=MyAxes,
     style_fn=set_style,
-    stylesheet=Path(__file__).parent,  # dir with .mplstyle + data/fonts/
+    stylesheet=Path(__file__).parent,  # applies the .mplstyle, adds data/fonts/
     pandas=True,  # also hook df.plot()
 )
 ```
@@ -147,19 +152,11 @@ def title(title, **kw):
     gcf().set_title(title, **kw)
 
 
-def subtitle(sub, **kw):
-    gcf().set_subtitle(sub, **kw)
-
-
 def sources(src, **kw):
     gcf().set_sources(src, **kw)
-
-
-def footnote(note, **kw):
-    gcf().set_footnote(note, **kw)
 ```
 
-For IDE autocompletion of brand methods on `fig` and `ax`, add a `pyplot.pyi` stub file — see the [template](https://github.com/saemeon/mpl-brandpacker/tree/main/template) for a complete example.
+For IDE autocompletion of brand methods on `fig` and `ax`, add a `pyplot.pyi` stub file — see the [template](https://github.com/saemeon/mpl-brandpacker/tree/main/src/mpl_brandpacker/_template) for a complete example.
 
 ### 4. Use it
 
@@ -184,7 +181,7 @@ ax.mpl.set_xlabel()  # original Axes.set_xlabel
 
 ### 5. Tables
 
-With a `table_theme`, `plt.table(df)` draws a pandas DataFrame as a branded table, with [mpltablekit](https://github.com/saemeon/mpltablekit) (`pip install "mpl-brandpacker[table]"`, Python 3.11 or newer):
+With a `table_theme`, `plt.table(df)` draws a pandas DataFrame as a branded table, with [mpltablekit](https://github.com/saemeon/mpltablekit) (`pip install "mpl-brandpacker[table]"`):
 
 ```python
 import mpltablekit as mtk
@@ -246,7 +243,7 @@ mbp.configure(figure_cls=..., ...)   # re-configure
 | `mpl_brandpacker.pandas` | `use_for_pandas()` for `df.plot()` |
 | `mpl_brandpacker.patcher` | `brand_method`, `patch_method()`, `MethodProxy` |
 | `mpl_brandpacker.tables` | `draw_table()`: a DataFrame in the brand's table theme |
-| `mpl_brandpacker.style` | `register_stylesheet()` |
+| `mpl_brandpacker.style` | `apply_stylesheet()`, `register_stylesheet()` |
 | `mpl_brandpacker.sizes` | `MM_TO_INCH`, `POINTS_TO_INCH` |
 | `mpl_brandpacker.utils` | `get_text_bbox()`, `separate_kwargs()` |
 

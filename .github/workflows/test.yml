@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.13", "3.14"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,3 +29,34 @@ jobs:
 
       - name: Tests
         run: uv run pytest
+
+  versions:
+    name: ${{ matrix.resolution }} dependencies
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - resolution: lowest-direct
+            python-version: "3.13"
+          - resolution: highest
+            python-version: "3.14"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # not from uv.lock; only the package's own dependencies go to their floors
+      - name: Install dependencies
+        run: |
+          uv venv
+          uv pip install --resolution ${{ matrix.resolution }} -e .
+          uv pip install pytest pytest-cov
+
+      - name: Tests
+        run: uv run --no-sync pytest

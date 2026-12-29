@@ -35,8 +35,9 @@ class MyAxes(BrandAxes):
 def set_style(ax: Axes, **kw: Any) -> None:
     """Apply brand styling to axes after patching."""
     ax.grid(True, alpha=0.2, color=Colors.gray)
-    for spine in ("top", "right"):
-        ax.spines[spine].set_visible(False)
+    for name, spine in ax.spines.items():  # polar axes have no "top" and "right"
+        if name in ("top", "right"):
+            spine.set_visible(False)
 
 
 def make_ax(ax: Axes, **kw: Any) -> Axes:

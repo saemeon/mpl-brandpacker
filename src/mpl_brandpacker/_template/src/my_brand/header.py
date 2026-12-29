@@ -9,8 +9,8 @@ provided, but the brand author can use any matplotlib artist.
 
 Example::
 
-    from mpl_brandpacker.header import Header, Footer
-    from mpl_brandpacker import brand_method
+    from mpl_brandpacker import BrandFigure, brand_method
+    from my_brand.header import Footer, Header
 
     class MyFigure(BrandFigure):
         @brand_method
@@ -27,6 +27,8 @@ Example::
 
 The header/footer axes use axes coordinates (0-1 in both directions),
 so positioning is relative to the header region, not the full figure.
+They are artists of the figure and not in ``fig.axes``, so they never become the
+current axes of pyplot.
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ class _Region:
         self.fig = fig
         self.ax = ax
         self.height = height
+        self.texts: dict[str, tuple[str, dict[str, Any]]] = {}
 
     @classmethod
     def get_or_create(cls, fig: Figure, height: float = 0.4) -> _Region:
@@ -62,42 +65,31 @@ class _Region:
             Height of the region in inches.
         """
         existing = getattr(fig, cls._attr_name, None)
-        if existing is not None:
+        # fig.clear() removes the axes, but not this attribute
+        if existing is not None and existing.ax in fig.artists:
             return existing
 
-        _fig_w, fig_h = fig.get_size_inches()
-        frac = height / fig_h
-
-        rect = cls._compute_rect(frac)
-        ax = fig.add_axes(rect)
-        ax.set_xlim(0, 1)
-        ax.set_ylim(0, 1)
-        ax.axis("off")
-
+        frac = height / fig.get_size_inches()[1]
+        ax = Axes(fig, cls._compute_rect(frac))
+        fig.add_artist(ax)
         region = cls(fig, ax, height)
+        region.clear()
         setattr(fig, cls._attr_name, region)
 
-        # Adjust main axes to make room
-        cls._adjust_axes(fig, frac)
-
+        # Scale the axes into the rest of the figure. All positions are read first:
+        # twin axes share one, so setting it for the first also moves the second.
+        positions = [ax.get_position() for ax in fig.axes]
+        for main, pos in zip(fig.axes, positions, strict=True):
+            main.set_position(cls._make_room(pos, frac))
         return region
 
     @staticmethod
-    def _compute_rect(frac: float) -> list[float]:
+    def _compute_rect(frac: float) -> tuple[float, float, float, float]:
         raise NotImplementedError
 
     @staticmethod
-    def _adjust_axes(fig: Figure, frac: float) -> None:
-        """Shrink main axes to make room for the region."""
-        for ax in fig.axes:
-            if getattr(ax, "_is_brand_region", False):
-                continue
-            pos = ax.get_position()
-            new_pos = _Region._shrink_pos(pos, frac, fig)
-            ax.set_position(new_pos)
-
-    @staticmethod
-    def _shrink_pos(pos: Bbox, frac: float, fig: Figure) -> list[float]:
+    def _make_room(pos: Bbox, frac: float) -> tuple[float, float, float, float]:
+        """Return the position of an axes in the figure without the region."""
         raise NotImplementedError
 
     def clear(self) -> None:
@@ -139,31 +131,20 @@ class Header(_Region):
         h = Header.get_or_create(fig, height=0.5)
         h.text("Title", y=0.7, fontsize=10, weight="bold")
         h.text("Subtitle", y=0.3, fontsize=8, color="#888")
-        h.ax.axhline(0.05, color="black", linewidth=2)  # accent line
+        h.imshow(logo)
     """
 
     _attr_name = "_brand_header"
 
     @staticmethod
-    def _compute_rect(frac: float) -> list[float]:
-        # [left, bottom, width, height] — top strip of figure
-        return [0, 1 - frac, 1, frac]
+    def _compute_rect(frac: float) -> tuple[float, float, float, float]:
+        # (left, bottom, width, height): top strip of the figure
+        return (0, 1 - frac, 1, frac)
 
     @staticmethod
-    def _shrink_pos(pos: Bbox, frac: float, fig: Figure) -> list[float]:
-        # Push axes down to make room at top
-        return [pos.x0, pos.y0, pos.width, pos.height - frac]
-
-    @classmethod
-    def _adjust_axes(cls, fig: Figure, frac: float) -> None:
-        for ax in fig.axes:
-            if getattr(ax, "_is_brand_region", False):
-                continue
-            pos = ax.get_position()
-            ax.set_position([pos.x0, pos.y0, pos.width, pos.height - frac])
-        # Mark the header axes
-        header = getattr(fig, cls._attr_name)
-        header.ax._is_brand_region = True
+    def _make_room(pos: Bbox, frac: float) -> tuple[float, float, float, float]:
+        scale = 1 - frac
+        return (pos.x0, pos.y0 * scale, pos.width, pos.height * scale)
 
 
 class Footer(_Region):
@@ -178,21 +159,11 @@ class Footer(_Region):
     _attr_name = "_brand_footer"
 
     @staticmethod
-    def _compute_rect(frac: float) -> list[float]:
-        # [left, bottom, width, height] — bottom strip of figure
-        return [0, 0, 1, frac]
+    def _compute_rect(frac: float) -> tuple[float, float, float, float]:
+        # (left, bottom, width, height): bottom strip of the figure
+        return (0, 0, 1, frac)
 
     @staticmethod
-    def _shrink_pos(pos: Bbox, frac: float, fig: Figure) -> list[float]:
-        # Push axes up to make room at bottom
-        return [pos.x0, pos.y0 + frac, pos.width, pos.height - frac]
-
-    @classmethod
-    def _adjust_axes(cls, fig: Figure, frac: float) -> None:
-        for ax in fig.axes:
-            if getattr(ax, "_is_brand_region", False):
-                continue
-            pos = ax.get_position()
-            ax.set_position([pos.x0, pos.y0 + frac, pos.width, pos.height - frac])
-        footer = getattr(fig, cls._attr_name)
-        footer.ax._is_brand_region = True
+    def _make_room(pos: Bbox, frac: float) -> tuple[float, float, float, float]:
+        scale = 1 - frac
+        return (pos.x0, frac + pos.y0 * scale, pos.width, pos.height * scale)
