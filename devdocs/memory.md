@@ -15,3 +15,4 @@ Gotchas, quirks and "deliberate, not a bug". Curated: rewrite entries as things 
 - What concerns the header, the footer and the panels is in `~/Git/mplfigurekit/devdocs/memory.md`.
 - sphinx-gallery runs only the examples that changed. After a change of `examples/use/acme.py` or of the package, delete `docs/auto_examples` and `docs/_build` first.
 - `docs/index.md` and `docs/guide.md` include the README between its `<!-- docs: ... -->` comments. Do not remove these.
+- `prek run --all-files` skips files that git does not track yet. Run `git add` first, or CI finds what the hooks here did not.

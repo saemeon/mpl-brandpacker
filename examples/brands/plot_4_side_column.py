@@ -26,7 +26,9 @@ brand = mbp.Brand(
     footer=[],
     body=mfk.Row(
         [
-            mfk.Col(["title", mfk.Space(4), "subtitle", mfk.Space(4), "source"], width=3),
+            mfk.Col(
+                ["title", mfk.Space(4), "subtitle", mfk.Space(4), "source"], width=3
+            ),
             "axes",
         ],
         va="top",
@@ -51,5 +53,7 @@ for ax, name in [(left, "Town library"), (right, "School library")]:
     ax.set_title(name)
     ax.legend()
 plt.title("Audio books bring readers back to the town library")
-plt.subtitle("Loans in thousand per year. The school library lends mostly printed books.")
+plt.subtitle(
+    "Loans in thousand per year. The school library lends mostly printed books."
+)
 _ = plt.source("Made-up data")
