@@ -160,3 +160,6 @@ _local_notes.md
 # setuptools-scm generated version file
 **/_version.py
 src/*/_version.py
+
+# Local scratch files and old copies
+tmp/
