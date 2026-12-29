@@ -718,3 +718,17 @@ def test_another_theme_brings_its_logo():
     fig.theme = mfk.Theme(logo=LOGO)
     fig.canvas.draw()
     assert not fig.artists  # what is set for the figure stays
+
+
+@pytest.mark.parametrize("engine", ["constrained", "tight"])
+def test_a_long_axis_label_is_saved_as_shown(engine):
+    # A layout engine ignores the length of an axis label, and to save a file,
+    # matplotlib draws a second time without the engine.
+    fig = plt.figure(figsize=(4, 2), FigureClass=mfk.Figure, layout=engine)
+    ax = fig.add_subplot()
+    ax.set_ylabel("A label that is longer than the axis is high")
+    fig.set_title("Title")
+    fig.canvas.draw()
+    shown = ax.get_position().extents
+    fig.savefig(io.BytesIO(), dpi=fig.dpi)
+    np.testing.assert_allclose(ax.get_position().extents, shown, atol=1e-9)

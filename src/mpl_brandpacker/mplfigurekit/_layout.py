@@ -34,6 +34,8 @@ if TYPE_CHECKING:
 _BOXES = "_mfk_boxes"
 # Attribute of a figure: transform from the room between header and footer to the figure.
 _TO_ROOM = "_mfk_to_room"
+# Attribute of a figure: room in which a layout engine of matplotlib placed the axes.
+_ENGINE_ROOM = "_mfk_engine_room"
 _FULL = Bbox.unit()
 _SAME = 1e-9
 
@@ -63,6 +65,7 @@ def update(
     engine: Any = fig.get_layout_engine()
     if isinstance(engine, ConstrainedLayoutEngine | TightLayoutEngine):
         _fit_engine(engine, room)
+        fig.__dict__[_ENGINE_ROOM] = room
     else:
         foreign = not isinstance(engine, PlaceHolderLayoutEngine)
         if engine is not None and foreign and _differ(room, _FULL):
@@ -147,10 +150,20 @@ def _fit_axes(fig: Figure, room: Bbox, renderer: RendererBase) -> None:
     parts = _get_parts(fig)
     # All are read before one is set, since twin axes move together.
     edges = _get_edges(parts)
-    originals = [_original(part, _get_box(part), edges) for part in parts]
+    before = [_get_box(part) for part in parts]
+    originals = [
+        _original(part, box, edges) for part, box in zip(parts, before, strict=True)
+    ]
     _set_boxes(parts, originals, room)
     if not _differ(room, _FULL):
         return
+    # An engine of matplotlib measures some artists differently, e.g. a long axis label.
+    # Its result stays, or a saved file would differ from the window.
+    engine_room = fig.__dict__.get(_ENGINE_ROOM)
+    if engine_room is not None and not _differ(room, engine_room):
+        now = (_get_box(part) for part in parts)
+        if not any(_differ(a, b) for a, b in zip(before, now, strict=True)):
+            return
 
     # Positions scale, but tick labels and titles do not. Where these reach into the
     # header or the footer, the axes give way.

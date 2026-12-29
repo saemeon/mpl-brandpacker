@@ -100,3 +100,11 @@ Before, each new axes got the brand's axis lines, grid, colours and tick size ag
 
 ## [2026-12-29] finding | Independent review of the new code
 12 defects, 11 fixed with a test each; the open one is `ImageGrid`, now in the README. The worst: saved files with a layout engine fitted the axes twice, and `bbox_inches="tight"` placed the header by the size of the crop.
+
+## [2026-12-29] finding | Trial with a full corporate design
+An internal design was rebuilt outside this repo to see what `Brand` and the figure kit lack. A saved file with a long axis label had a smaller axes than the window; fixed with a test. No other change here.
+Candidates, judged by general use and by robustness; none is built, the owner decides:
+- Font and weight of the title as a value: many designs have a title font of their own, and the kit takes any text property already. Small and safe.
+- Margins and gaps of header and footer as values: the kit has `margin`, `gap` and `pad`, `Brand` does not pass them on. Small and safe.
+- Lines in the header: common in reports. Needs a stack of texts, lines and spaces in the kit, so a new design of `_place_texts`. Medium.
+- Not for this package: legend below the axes (matplotlib has ``loc="outside lower left"`` for a figure legend), y label above the axis, year axis, classification text.
