@@ -706,7 +706,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "matplotlib", specifier = ">=3.11" },
-    { name = "mplfigurekit", specifier = ">=0.1" },
+    { name = "mplfigurekit", specifier = ">=0.2" },
     { name = "mpltablekit", marker = "extra == 'table'", specifier = ">=0.4" },
     { name = "pandas", specifier = ">=2.2.3" },
 ]
@@ -739,15 +739,15 @@ test = [
 
 [[package]]
 name = "mplfigurekit"
-version = "0.1.0"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "matplotlib" },
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/22/6a/38550e187ffde14ff1c64f2882db68cd7f60df6a906da2a19b1440e7f181/mplfigurekit-0.1.0.tar.gz", hash = "sha256:04fa1a810c656a6a276ad4aa926a5b98ecf0cfdd20c17e34c234ca983cb429d9", size = 205060, upload-time = "2026-12-29T16:36:33.933Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/91/89/4916221dbedcfb292471dd8ff2e9e31dceb6d71ed269e0ee96ba2345f3f5/mplfigurekit-0.2.0.tar.gz", hash = "sha256:cdbdaf83a4c37ee7eadaf448e3f7ab9ccfb19693f48e13bc51dccaf74436066c", size = 284190, upload-time = "2026-12-29T18:33:17.191Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/01/16/50d50ef99ca9f9105b69a861a2d2b2d4d350233d396755ef46f1daa80d58/mplfigurekit-0.1.0-py3-none-any.whl", hash = "sha256:921a938fb9e865d318f8a05896151118b19c4fecd0192402818e2a7f209dc819", size = 24732, upload-time = "2026-12-29T16:36:32.815Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/2a/84a8ec14d69fe2a112af10d805289c540ac5d8cfbe4622387c3d6e88c38a/mplfigurekit-0.2.0-py3-none-any.whl", hash = "sha256:b34ddc7b79fe3573ac821dda6954c9e7388b9695881702a10c137dd384863052", size = 48506, upload-time = "2026-12-29T18:33:15.81Z" },
 ]
 
 [[package]]
