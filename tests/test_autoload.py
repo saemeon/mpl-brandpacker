@@ -71,6 +71,19 @@ def test_two_dashes_go_to_the_script(folder, args):
     assert result.stdout.splitlines()[0] == f"{args} __main__", result.stderr
 
 
+def test_a_script_can_label_its_lines(folder):
+    (folder / "script.py").write_text(
+        "import matplotlib.pyplot as plt\n"
+        "fig, ax = plt.subplots()\n"
+        "ax.plot([1, 2], label='line')\n"
+        "text, = ax.line_label().texts\n"
+        "fig.canvas.draw()\n"
+        "print(text.get_text(), text.get_color(), text.get_fontsize())\n"
+    )
+    result = python(folder, *RUN, "acme.py", "script.py")
+    assert result.stdout.split() == ["line", "#0b6e4f", "9.0"], result.stderr
+
+
 def test_run_a_module(folder):
     result = python(folder, *RUN, "acme.py", "-m", "script", "a")
     assert result.stdout.splitlines() == ["['a'] __main__", BRANDED], result.stderr

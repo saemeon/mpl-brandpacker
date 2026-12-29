@@ -104,3 +104,34 @@ def test_a_brand_says_where_the_header_starts(within):
     # the margin of 10 points, or the axes at 1/8 of the 360 points
     assert left / point == pytest.approx({"figure": 10, "axes": 45}[within])
     assert ax.bbox.x0 / point == pytest.approx(45)
+
+
+@pytest.mark.parametrize("scale", [1, 2])
+@pytest.mark.parametrize(
+    ("values", "size"),
+    [
+        ({}, 9),  # as the body
+        ({"rc": {"legend.fontsize": 7}}, 7),
+        ({"legend": {"fontsize": 8}}, 8),
+        ({"rc": {"legend.fontsize": 7}, "legend": {"fontsize": 8}}, 8),
+    ],
+)
+def test_legends_and_line_labels_have_one_size_scaled_once(values, size, scale):
+    brand = mbp.Brand(**VALUES, **values, scale=scale)
+    _, ax = brand.pyplot().subplots()
+    ax.plot([1, 2], label="line")
+    texts = [*ax.legend().get_texts(), *ax.line_label().texts]
+    brand.deactivate()
+    assert [text.get_fontsize() for text in texts] == [size * scale] * 2
+
+
+@pytest.mark.parametrize("panel", [None, ["axes", "legend"]])
+def test_a_brand_has_the_look_of_its_legends(panel):
+    brand = mbp.Brand(**VALUES, panel=panel, legend={"title": "Key"}, square_keys=True)
+    _, ax = brand.pyplot().subplots()
+    ax.bar([1, 2], [1, 2], label="bar")
+    legend = ax.legend()
+    brand.deactivate()
+    assert legend.get_title().get_text() == "Key"
+    (key,) = legend.legend_handles
+    assert key.get_width() == key.get_height()

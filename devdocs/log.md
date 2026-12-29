@@ -151,3 +151,10 @@ Released (owner); `mplfigurekit>=0.1` replaces the path source, so this repo can
 - pandas: `df.plot(title="x")` is the title of the axes, with `subplots=True` that of the figure, and a list gives one for each axes. pandas gives its legends a `loc`, so they stay inside the axes.
 - seaborn: titles of facets go into the panels. The legend of `lineplot` goes into the panel, that of `relplot` stays beside the axes.
 - `apply(fig)`: titles and legends that are there already keep their places.
+
+## [2026-12-29] decision | One place for the look of legends
+`Brand.legend`, with matplotlib's properties, is what the docs recommend; it wins over `legend.*` in `rc`. The rcParams reach only a part: a legend in a row of mplfigurekit has its own frame and paddings. Order: argument of `ax.legend`, `Brand.legend`, `rc`, size of the body.
+- Each size is scaled once: `rc` by `Brand.rcparams`, `legend` by `Theme.scaled`. A name such as `"small"` in `legend` is wrong in a scaled brand (16.7 instead of 15 points, for a body of 9 and a scale of 2), since the kit reads it with the font size that matplotlib has at that moment. So the docs ask for points.
+- `ax.line_label()` works with `pyplot()`, `activate()`, `run` and `apply`. In a scaled brand, its texts grow, but not its distance to the axes and its leader lines.
+- The title of a panel no longer follows the notes. It has the look of the kit, not the body size and the text colour of the brand, since `Theme` has no value for it.
+- After `apply(fig)`, new texts have the font of matplotlib, as before: also a panel title and line labels. A second `apply(fig)` gives them that of the brand.

@@ -174,7 +174,7 @@ badge = fig.header["date"].transform
 brand = mbp.Brand(
     ...,
     body=mfk.Row([mfk.Col(["title", "subtitle"], width=3), "axes"]),
-    panel=[mfk.Text("title", color="black"), "axes", "legend"],
+    panel=["title", "axes", "legend"],
     spacing={"panel_pad": 4},  # between an axes and its rows, in points
     wrap=True,
     rc={"figure.constrained_layout.use": True},  # makes room for the panels
@@ -194,10 +194,26 @@ left.legend()
 ![Two line charts with a title each, and the title of the figure in a column at their left](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/body_and_panels.png)
 
 - Without a `panel`, `ax.set_title` and `ax.legend` are those of matplotlib. With it, they go into their rows. With a place of your own, e.g. `loc="left"`, they are placed as in matplotlib; pandas does so for its legends.
-- `ax.set_text("subtitle", "...")` fills further rows of a panel. The texts of a panel have the look of the notes, and `mfk.Text` changes it.
+- `ax.set_text("subtitle", "...")` fills further rows of a panel, in the look of the notes. The title of a panel is bold, with 10 points; `mfk.Text("title", size=9, color="grey")` in its place gives it another look.
 - `brand.apply(fig)` leaves titles and legends that are there already in their places.
 
 `mfk.Image`, `mfk.Space` and coloured rows and columns also go into these lists; see the [gallery of mplfigurekit](https://saemeon.github.io/mplfigurekit/auto_examples/index.html).
+
+### Legends
+
+`legend` sets the look of all legends once, with the properties of [`matplotlib.legend.Legend`](https://matplotlib.org/stable/api/legend_api.html):
+
+```python
+brand = mbp.Brand(
+    ...,
+    legend={"fontsize": 8, "handletextpad": 0.5, "labelcolor": "0.3"},
+    square_keys=True,  # squares for bars and areas
+)
+```
+
+Set legends here, and not with `legend.*` in `rc`: `legend` wins, also over the rows of a header or a panel, and an argument of `ax.legend` wins over both. Without a `fontsize`, a legend has that of the body. Give font sizes in points, so that `brand.scaled` enlarges them right.
+
+`ax.line_label()` writes the names of lines at their ends, in their colours, instead of a legend.
 
 ## Tables
 

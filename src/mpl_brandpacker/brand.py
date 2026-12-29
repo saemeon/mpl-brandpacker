@@ -258,6 +258,12 @@ class Brand:
     within : {"figure", "axes", "labels"}
         What the rows of the header and the footer are between: the margins of the
         figure, the edges of the axes, or those of the axes with their labels.
+    legend : mapping
+        `~matplotlib.legend.Legend` properties for each legend, e.g.
+        ``{"fontsize": 8, "labelcolor": "linecolor"}``, with font sizes in points. They
+        win over the ``legend.*`` of *rc*.
+    square_keys : bool
+        If True, the key of a bar or an area in a legend is a square.
     spacing : mapping
         Distances in points for ``"margin"``, ``"gap"``, ``"column_gap"``, ``"pad"``
         and ``"panel_pad"``, as for `mplfigurekit.Theme`.
@@ -280,7 +286,7 @@ class Brand:
     axes_class, figure_class : type
         Subclasses of `Axes` and `Figure`, for more than values.
     rc : mapping
-        Further rcParams; each wins over the other values.
+        Further rcParams; each wins over the other values, except *legend*.
     scale : float
         Factor for all of the above that is a size, except the figure size: fonts,
         distances, lines, markers and the logo. A *table_theme* keeps its sizes.
@@ -300,6 +306,8 @@ class Brand:
     body: Any = "axes"
     panel: Sequence[Any] | None = None
     within: Literal["figure", "axes", "labels"] = "figure"
+    legend: Mapping[str, Any] = dataclasses.field(default_factory=dict)
+    square_keys: bool = False
     spacing: Mapping[str, Any] = dataclasses.field(default_factory=dict)
     align_axes: bool = False
     wrap: bool = False
@@ -400,6 +408,8 @@ class Brand:
             body=self.body,
             panel=self.panel,
             within=self.within,
+            legend=self.legend,
+            square_keys=self.square_keys,
             **cast("Any", self.spacing),
             align_axes=self.align_axes,
             source_format=self.source,

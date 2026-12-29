@@ -112,6 +112,8 @@ def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
             body=mfk.Row([mfk.Col(["side", mfk.Space()], width=2), "axes"]),
             panel=["title", "axes", "legend"],
             spacing={"panel_pad": 5},
+            legend={"fontsize": 8, "title": "Key", "title_fontsize": 7},
+            square_keys=True,
             align_axes=True,
             rc={"figure.constrained_layout.use": True, "lines.linewidth": 2},
         ).scaled(scale)
@@ -129,6 +131,8 @@ def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
             ax.set(xlabel="x", ylabel="y", title="axes title", yticks=[0, 5, 10])
             fig.legend()
             ax.legend()
+            # the kit does not know the scale of the brand here
+            ax.line_label(pad=4 * scale, leader=False)
         fig.set_text("side", "Side")
         fig.set_title("Title")
         fig.set_subtitle("Subtitle")
@@ -203,6 +207,22 @@ def test_own_axes_methods_work_in_each_way(way):
     _fig, ax = way(brand)
     assert ax.set_xlabel("time").get_text() == "TIME"
     brand.deactivate()
+
+
+@pytest.mark.parametrize("way", [by_pyplot, by_activate, by_apply])
+def test_lines_can_have_labels_in_each_way(brand, way):
+    fig, ax = way(brand)
+    (line,) = ax.plot([1, 2], label="line")
+    ax.margins(x=0)
+    (text,) = ax.line_label().texts
+    fig.canvas.draw()
+    box = text.get_window_extent()
+    assert text.get_color() == line.get_color()
+    # beside the end of the line, 4 points from the axes
+    assert box.x0 == pytest.approx(ax.bbox.x1 + 4 * fig.dpi / 72, abs=1)
+    assert (box.y0 + box.y1) / 2 == pytest.approx(
+        ax.transData.transform((1, 2))[1], abs=1
+    )
 
 
 @pytest.mark.parametrize("way", [by_pyplot, by_activate, by_apply])
