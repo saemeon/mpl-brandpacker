@@ -29,8 +29,9 @@ import matplotlib.figure
 import matplotlib.table
 import pandas as pd
 from cycler import cycler
-from matplotlib import font_manager
+from matplotlib import cbook, font_manager
 from matplotlib.colors import is_color_like
+from matplotlib.font_manager import FontProperties
 from matplotlib.image import imread
 from matplotlib.text import Text
 from PIL import UnidentifiedImageError
@@ -45,6 +46,7 @@ if TYPE_CHECKING:
 
 _MM_PER_INCH = 25.4
 _FONT_SIZES = {"title": 13.0, "subtitle": 10.0, "body": 9.0, "note": 8.0}
+_SPACING = ("margin", "gap", "column_gap", "pad")
 _ROLES = {"text": "#1a1a1a", "muted": "#595959", "grid": "#e0e0e0"}
 
 
@@ -184,6 +186,7 @@ class Figure(mfk.Figure):
         return title.get_text() if title else ""
 
 
+_THEME_TEXTS = ("title", "subtitle", "footnote", "source")
 _POSITION = ("x", "y", "loc", "pad", "ha", "horizontalalignment", "va")
 _POSITION += ("verticalalignment",)
 
@@ -212,6 +215,20 @@ class Brand:
         without a given size.
     source : str
         Format string of the source line, with ``{}`` for the source.
+    texts : mapping
+        `~matplotlib.text.Text` properties by name of the text, e.g. ``{"title":
+        {"fontfamily": "Georgia"}}``. Names other than those in *font_sizes* are for
+        further texts in *header* and *footer*, which ``fig.set_text`` sets.
+    header, footer : list, optional
+        Rows from top to bottom, as for `mplfigurekit.Theme`, e.g. ``["title",
+        mfk.Row("subtitle", right="date"), "legend"]``. If None, title and subtitle, and
+        footnote and source, with the logo at their right.
+    spacing : mapping
+        Distances in points for ``"margin"``, ``"gap"``, ``"column_gap"`` and
+        ``"pad"``, as for `mplfigurekit.Theme`.
+    align_axes : bool
+        If True, the axes keep the side margins of the header too. It needs the
+        constrained or the tight layout.
     wrap : bool
         If True, a long title, subtitle, footnote or source breaks into lines.
     logo : path-like or array, optional
@@ -221,7 +238,8 @@ class Brand:
     logo_height_mm : float
         Height of the logo, in mm.
     logo_corner : {"upper right", "lower right"}
-        Corner of the logo.
+        Corner of the logo. Without effect if *header* or *footer* has the item
+        ``"logo"``.
     table_theme : mpltablekit.Theme, optional
         Look of tables. If None, a theme in the colours and fonts of the brand.
     axes_class, figure_class : type
@@ -239,6 +257,11 @@ class Brand:
         default_factory=lambda: {"default": (160, 100)}
     )
     source: str = "Source: {}"
+    texts: Mapping[str, Mapping[str, Any]] = dataclasses.field(default_factory=dict)
+    header: Sequence[Any] | None = None
+    footer: Sequence[Any] | None = None
+    spacing: Mapping[str, Any] = dataclasses.field(default_factory=dict)
+    align_axes: bool = False
     wrap: bool = False
     logo: Any = None
     logo_height_mm: float = 7
@@ -260,6 +283,10 @@ class Brand:
             raise ValueError(
                 f"font_sizes: unknown {sorted(unknown)}; known: {list(_FONT_SIZES)}"
             )
+        if unknown := set(self.spacing) - set(_SPACING):
+            raise ValueError(
+                f"spacing: unknown {sorted(unknown)}; known: {list(_SPACING)}"
+            )
         if not self.figure_sizes_mm:
             raise ValueError("figure_sizes_mm needs at least one size")
         if not issubclass(self.axes_class, Axes):
@@ -270,7 +297,9 @@ class Brand:
             raise KeyError(f"rc: not in rcParams: {sorted(unknown)}")
         for file in self.font_files:
             font_manager.fontManager.addfont(file)
-        _ = self.theme  # reads the logo
+        names = self.theme.names  # reads the logo and checks the rows too
+        if unknown := set(self.texts) - {*_THEME_TEXTS, *names}:
+            raise ValueError(f"texts: not in header or footer: {sorted(unknown)}")
 
     @functools.cached_property
     def rcparams(self) -> dict[str, Any]:
@@ -314,19 +343,18 @@ class Brand:
     @functools.cached_property
     def theme(self) -> mfk.Theme:
         """The look of the header and the footer."""
-        text, muted = self._role("text"), self._role("muted")
-
-        def look(name: str, color: str) -> dict[str, Any]:
-            family = self.rcparams["font.family"]
-            size = self._font_size(name)
-            look = {"fontsize": size, "color": color, "fontfamily": family}
-            return {**look, "wrap": self.wrap}
-
+        names = mfk.Theme(header=self.header, footer=self.footer).names
+        further = set(names) - {*_THEME_TEXTS, "logo", "legend"}
         theme = mfk.Theme(
-            title=look("title", text),
-            subtitle=look("subtitle", muted),
-            footnote=look("note", muted),
-            source=look("note", muted),
+            title=self._look("title"),
+            subtitle=self._look("subtitle"),
+            footnote=self._look("footnote"),
+            source=self._look("source"),
+            texts={name: self._look(name) for name in further},
+            header=self.header,
+            footer=self.footer,
+            **cast("Any", self.spacing),
+            align_axes=self.align_axes,
             source_format=self.source,
             logo=self._logo,
             logo_height=self.logo_height_mm / _MM_PER_INCH * 72,
@@ -345,7 +373,11 @@ class Brand:
     def scaled(self, factor: float) -> Brand:
         """Return the brand with all font sizes times *factor*, e.g. for slides."""
         sizes = {name: self._font_size(name) * factor for name in _FONT_SIZES}
-        return dataclasses.replace(self, font_sizes=sizes)
+        texts = {name: dict(look) for name, look in self.texts.items()}
+        for look in texts.values():
+            for key in {"size", "fontsize"} & set(look):
+                look[key] = FontProperties(size=look[key]).get_size_in_points() * factor
+        return dataclasses.replace(self, font_sizes=sizes, texts=texts)
 
     def pyplot(self) -> ModuleType:
         """Return a copy of matplotlib.pyplot that makes figures of this brand.
@@ -412,6 +444,17 @@ class Brand:
         except UnidentifiedImageError as err:
             msg = f"logo: {self.logo} is not an image such as PNG or JPEG"
             raise ValueError(msg) from err
+
+    def _look(self, name: str) -> dict[str, Any]:
+        """Return the properties of a text in the header or the footer."""
+        look = {
+            "fontsize": self._font_size(name if name in _FONT_SIZES else "note"),
+            "color": self._role("text" if name == "title" else "muted"),
+            "fontfamily": self.rcparams["font.family"],
+            "wrap": self.wrap,
+        }
+        own = cbook.normalize_kwargs(dict(self.texts.get(name, {})), Text)
+        return {**look, **own}
 
     def _font_size(self, name: str) -> float:
         return self.font_sizes.get(name, _FONT_SIZES[name])

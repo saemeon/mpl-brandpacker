@@ -34,6 +34,11 @@ brand = mbp.Brand(
     # The first size is the default.
     figure_sizes_mm={"full": (160, 90), "half": (80, 80)},
     source="Source: {}",
+    # Distances around the title and the notes, in points.
+    spacing={"margin": 10, "gap": 3, "pad": 8},
+    # The header from top to bottom, if it should hold more; `mfk` is
+    # `mpl_brandpacker.mplfigurekit`:
+    # header=["title", mfk.Row("subtitle", right="date"), mfk.Line(), "legend"]
 )
 
 

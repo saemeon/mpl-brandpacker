@@ -449,7 +449,9 @@ def points(fig, artist):
 
 def test_a_text_wraps_only_on_request():
     fig = plt.figure(FigureClass=mfk.Figure, figsize=(5, 4))
-    one_line = points(fig, fig.set_title(LONG))
+    fig.set_title(LONG)
+    with pytest.warns(UserWarning, match=r"No room .*'title'"):
+        one_line = points(fig, fig.set_title(LONG))
     assert one_line.x1 > 360
     wrapped = points(fig, fig.set_title(LONG, wrap=True))
     assert wrapped.x1 <= 360 - 10  # 5 inches less the margin
@@ -469,7 +471,8 @@ def test_a_title_is_wrapped_once_for_measuring_and_drawing(monkeypatch):
     drawn = set()
 
     def record(self):
-        drawn.add(wrap(self))
+        if np.isfinite(self.line_width):  # else it asks for the width of one line
+            drawn.add(wrap(self))
         return wrap(self)
 
     monkeypatch.setattr(type(title), "_get_wrapped_text", record)
@@ -626,12 +629,12 @@ def test_a_cropped_file_places_the_header_as_the_whole_figure(monkeypatch):
     places = []
     update = mfk._layout.update
 
-    def record(fig, header, footer, logo, theme, renderer):
-        update(fig, header, footer, logo, theme, renderer)
+    def record(fig, items, *args):
+        update(fig, items, *args)
         to_figure = fig.transFigure.inverted()
-        boxes = [*header, *footer, logo]
-        box = Bbox.union([a.get_window_extent() for a in boxes])
-        places.append((header[0].get_position(), box.transformed(to_figure).bounds))
+        box = Bbox.union([item.get_window_extent() for item in items.values()])
+        position = items["title"].get_position()
+        places.append((position, box.transformed(to_figure).bounds))
 
     monkeypatch.setattr(mfk._layout, "update", record)
     fig.savefig(io.BytesIO(), bbox_inches="tight", pad_inches=0)

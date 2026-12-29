@@ -9,6 +9,8 @@ from __future__ import annotations
 import warnings
 from typing import TYPE_CHECKING, Any, cast
 
+from matplotlib import rcParams
+from matplotlib.font_manager import FontProperties
 from matplotlib.layout_engine import (
     ConstrainedLayoutEngine,
     PlaceHolderLayoutEngine,
@@ -17,7 +19,7 @@ from matplotlib.layout_engine import (
 from matplotlib.legend import Legend
 from matplotlib.transforms import Affine2D, Bbox, TransformedBbox
 
-from . import _adopt, _artists
+from . import _adopt, _artists, _rows
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -26,7 +28,6 @@ if TYPE_CHECKING:
     from matplotlib.backend_bases import RendererBase
     from matplotlib.figure import Figure, SubFigure
 
-    from ._artists import Logo, Text
     from ._theme import Theme
 
 # Attribute of an axes, a subfigure or a layout engine: its box before the kit moved
@@ -36,23 +37,31 @@ _BOXES = "_mfk_boxes"
 _TO_ROOM = "_mfk_to_room"
 # Attribute of a figure: room in which a layout engine of matplotlib placed the axes.
 _ENGINE_ROOM = "_mfk_engine_room"
+# Attribute of an item of the header: whether it is hidden for want of a place.
+_HIDDEN = "_mfk_hidden"
 _FULL = Bbox.unit()
 _SAME = 1e-9
 
 
 def update(
     fig: Figure,
-    header: list[Text],
-    footer: list[Text],
-    logo: Logo | None,
+    items: dict[str, Any],
+    bands: tuple[_rows.Band, _rows.Band],
     theme: Theme,
     renderer: RendererBase,
 ) -> None:
-    """Place *header* and *footer*, both from top to bottom, and fit the axes."""
-    logo_above = logo is not None and logo.theme.logo_corner == "upper right"
-    above, below = (logo, None) if logo_above else (None, logo)
-    top = _place_texts(fig, header, above, theme, renderer, at_top=True)
-    bottom = _place_texts(fig, footer, below, theme, renderer, at_top=False)
+    """Place the header and the footer with *items*, and fit the axes."""
+    names = theme.names
+    for name, artist in items.items():
+        _show(name, artist, name in names)
+    shown = {name: artist for name, artist in items.items() if artist.get_visible()}
+    lines = _rows.get_lines(fig)
+    for line in fig.__dict__.get("_mfk_lines", ()):
+        line.set_visible(False)
+    top, bottom = (
+        _rows.place(fig, at_top, shown, lines, band, theme, renderer)
+        for at_top, band in zip((True, False), bands, strict=True)
+    )
     if top + bottom >= 1:
         warnings.warn(
             "The header and the footer leave no room for the axes. Make the figure "
@@ -64,7 +73,13 @@ def update(
     room = Bbox([[0, bottom], [1, 1 - top]])
     engine: Any = fig.get_layout_engine()
     if isinstance(engine, ConstrainedLayoutEngine | TightLayoutEngine):
-        _fit_engine(engine, room)
+        sides = (0.0, 0.0)
+        if theme.align_axes and (top or bottom):
+            width = _artists.whole_figure(fig).width / fig.dpi * 72
+            padding = _get_side_padding(engine)
+            left, _, right, _ = theme.margins
+            sides = (left - padding) / width, (right - padding) / width
+        _fit_engine(engine, room, sides)
         fig.__dict__[_ENGINE_ROOM] = room
     else:
         foreign = not isinstance(engine, PlaceHolderLayoutEngine)
@@ -74,7 +89,7 @@ def update(
             engine.execute(fig)
             fig.set_layout_engine("none")
         _fit_axes(fig, room, renderer)
-    _fit_figure_artists(fig, [*header, *footer], room)
+    _fit_figure_artists(fig, list(items.values()), room)
 
 
 def remember_engine(fig: Figure) -> None:
@@ -97,41 +112,33 @@ def remember_engine(fig: Figure) -> None:
         _remember(part, Bbox([[box.x0, y0], [box.x1, y1]]), box)
 
 
-def _place_texts(
-    fig: Figure,
-    texts: list[Text],
-    logo: Logo | None,
-    theme: Theme,
-    renderer: RendererBase,
-    at_top: bool,
-) -> float:
-    """Stack *texts* at an edge, beside *logo*.
-
-    Return the height that they take of the figure.
-    """
-    if not texts and logo is None:
-        return 0
-    points = 72 / fig.dpi
-    whole = _artists.whole_figure(fig)
-    width, height = whole.width * points, whole.height * points
-    line_width = width - 2 * theme.margin
-    if logo is not None:
-        line_width -= logo.width + theme.pad
-    used = theme.margin
-    for text in texts if at_top else reversed(texts):
-        y = 1 - used / height if at_top else used / height
-        text.set_position((theme.margin / width, y))
-        text.set_verticalalignment("top" if at_top else "bottom")
-        text.line_width = max(line_width, 0)
-        used += text.get_window_extent(renderer).height * points + theme.gap
-    used -= theme.gap if texts else 0
-    if logo is not None:
-        used = max(used, logo.theme.margin + logo.height)
-    return (used + theme.pad) / height
+def _show(name: str, artist: Any, has_place: bool) -> None:
+    """Hide *artist* while the theme has no place for it."""
+    hidden = getattr(artist, _HIDDEN, False)
+    if has_place and hidden:
+        artist.set_visible(True)
+        setattr(artist, _HIDDEN, False)
+    elif not has_place and artist.get_visible():
+        artist.set_visible(False)
+        setattr(artist, _HIDDEN, True)
+        warnings.warn(
+            f"{name!r} is not shown: neither the header nor the footer has it.",
+            stacklevel=2,
+        )
 
 
-def _fit_engine(engine: Any, room: Bbox) -> None:
-    """Give *room* to a layout engine of matplotlib."""
+def _get_side_padding(engine: Any) -> float:
+    """Return what a layout engine leaves free at the left and the right, in points."""
+    values = engine.get()
+    if isinstance(engine, ConstrainedLayoutEngine):
+        return values["w_pad"] * 72
+    return (
+        values["pad"] * FontProperties(size=rcParams["font.size"]).get_size_in_points()
+    )
+
+
+def _fit_engine(engine: Any, room: Bbox, sides: tuple[float, float]) -> None:
+    """Give *room* without *sides* to a layout engine of matplotlib."""
     # the two engines read `rect` differently
     constrained = isinstance(engine, ConstrainedLayoutEngine)
     rect = engine.get()["rect"]
@@ -140,6 +147,9 @@ def _fit_engine(engine: Any, room: Bbox) -> None:
     now = Bbox.from_bounds(*rect) if constrained else Bbox.from_extents(*rect)
     original = _original(engine, now)
     box = _into(original, room)
+    if any(sides):
+        x0, x1 = (sides[0] + x * (1 - sum(sides)) for x in box.intervalx)
+        box = Bbox([[x0, box.y0], [x1, box.y1]])
     if _differ(box, now):
         engine.set(rect=box.bounds if constrained else box.extents)
     _remember(engine, original, box)
@@ -183,7 +193,7 @@ def _fit_axes(fig: Figure, room: Bbox, renderer: RendererBase) -> None:
         _set_boxes(parts, originals, smaller)
 
 
-def _fit_figure_artists(fig: Figure, own: list[Text], room: Bbox) -> None:
+def _fit_figure_artists(fig: Figure, own: list[Any], room: Bbox) -> None:
     """Move texts and legends of the figure itself, e.g. a suptitle, into *room*.
 
     They keep their positions, but these count in *room* instead of the figure.

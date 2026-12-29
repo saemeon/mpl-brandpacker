@@ -108,3 +108,12 @@ Candidates, judged by general use and by robustness; none is built, the owner de
 - Margins and gaps of header and footer as values: the kit has `margin`, `gap` and `pad`, `Brand` does not pass them on. Small and safe.
 - Lines in the header: common in reports. Needs a stack of texts, lines and spaces in the kit, so a new design of `_place_texts`. Medium.
 - Not for this package: legend below the axes (matplotlib has ``loc="outside lower left"`` for a figure legend), y label above the axis, year axis, classification text.
+
+## [2026-12-29] done | Header and footer as rows
+The candidates of the entry above are built (owner). `Row` and `Line` in `mplfigurekit/_rows.py`; `Brand` has `header`, `footer`, `texts`, `spacing` and `align_axes`. Items reserve room; what is drawn on `fig.header.transform` reserves none, as in mpltablekit. Distances are in points.
+- Without these values nothing changes: 54 pictures (3 layouts, logo, wrapping, cropped or not) are identical to those of `a812d9e`.
+- The internal design now needs values only for its header; before, it needed 90 lines on private functions. Places agree within 0.02 mm with that version.
+- `Row` has three places. A grid with more columns, or columns that line up over rows, can become a further kind of item without a change of the others. Not built: no header needs it yet.
+
+## [2026-12-29] decision | The figure kit stays here for now
+Goal (owner): brandpacker only packs values and applies them; the kit becomes a package of its own. When: once its interface has held in the internal trial, since two packages need two releases for each change. It imports nothing of the rest, so moving it is cheap.

@@ -20,6 +20,11 @@ this version: write a new brand file with `python -m mpl_brandpacker.create_bran
   scripts and notebooks of a folder have the brand.
 - `Brand(logo=...)` puts a logo into the header or the footer, and `Brand(wrap=True)`
   breaks long titles and notes into lines.
+- `Brand(header=..., footer=...)` lists the rows of the header and the footer: texts,
+  also with names of your own, the logo, the legend of the figure and lines, side by side
+  or above each other. `texts`, `spacing` and `align_axes` set their look and distances.
+- `fig.header.transform` and `fig.footer.transform`, to draw on the header and the footer.
+- A warning if a text of the header or the footer has too little room.
 - `Figure` and `Axes`: real matplotlib classes, to subclass for more than values.
 - `mpl_brandpacker.mplfigurekit`: title, subtitle, footnote and source line for new
   figures and for figures of pandas, seaborn and other tools. The axes, their labels,

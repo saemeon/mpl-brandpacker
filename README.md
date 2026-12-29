@@ -113,6 +113,52 @@ brand = mbp.Brand(
 
 `logo_height_mm` sets the size of the logo. matplotlib cannot read SVG files, so use a PNG file with at least 300 dpi. `fig.set_logo(None)` leaves the logo out of one figure, and `plt.title("...", wrap=True)` wraps one title.
 
+## Your own header and footer
+
+By default, the header holds the title and the subtitle, and the footer the footnote and the source line. For another header, list its rows from top to bottom:
+
+```python
+from mpl_brandpacker import mplfigurekit as mfk
+
+brand = mbp.Brand(
+    ...,
+    header=[
+        mfk.Row("title", right="date"),
+        "subtitle",
+        mfk.Line(0.5, color="grey"),
+        "legend",
+    ],
+    texts={"title": {"weight": "normal"}, "date": {"color": "grey"}},
+    spacing={"margin": 10, "gap": 4, "column_gap": 8, "pad": 8},  # in points
+    align_axes=True,  # the axes keep the side margins too
+    rc={"figure.constrained_layout.use": True},  # align_axes needs this layout
+)
+
+plt = brand.pyplot()
+fig, ax = plt.subplots()
+ax.plot([1, 2, 4], label="Exports")
+plt.title("Quarterly revenue")
+fig.set_text("date", "June 2026")  # a text with a name of your own
+fig.legend()  # goes into its row
+```
+
+![A line chart with a date beside the title, and a line and the legend below the subtitle](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/header_rows.png)
+
+- An item is the name of a text, `"logo"`, `"legend"`, a `Line`, or a list of these above each other. A `Row` has one at the `left`, in the `center` and at the `right`.
+- What a figure does not have takes no room.
+- A legend gets as many columns as fit. A text with `wrap=True` breaks into lines before it reaches its neighbour. If an item still has too little room, a warning names it.
+- `margin` can also be `(left, bottom, right, top)`, and `pad` `(header, footer)`. `Row` and `Line` take a `gap` of their own.
+
+To draw something else, use the place of the header, or of one item, as the transform. There, (0, 0) is the lower left corner and (1, 1) the upper right one. A drawing takes no room of its own, and it follows the header:
+
+```python
+from matplotlib.patches import Rectangle
+
+band = Rectangle((0, 0), 1, 1, transform=fig.header.transform, color="#e8f1ec")
+fig.add_artist(band).set_zorder(-1)  # behind the texts
+badge = fig.header["date"].transform
+```
+
 ## Tables
 
 `plt.table(df)` draws a pandas DataFrame in the design of the brand, with [mpltablekit](https://github.com/saemeon/mpltablekit). It returns the table of mpltablekit:

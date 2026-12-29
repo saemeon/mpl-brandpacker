@@ -27,3 +27,7 @@
 ::: mpl_brandpacker.mplfigurekit.Axes
 
 ::: mpl_brandpacker.mplfigurekit.Theme
+
+::: mpl_brandpacker.mplfigurekit.Row
+
+::: mpl_brandpacker.mplfigurekit.Line

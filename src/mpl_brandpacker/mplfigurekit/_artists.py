@@ -28,7 +28,7 @@ class Text(matplotlib.text.Text):
 
 
 class Logo(BboxImage):
-    """Image in a corner of the figure, with the height and the margin of a theme."""
+    """Image with the height of a theme."""
 
     def __init__(self, image: Any, theme: Theme) -> None:
         # `resample` averages all pixels of a large image, also when it is made smaller
@@ -40,6 +40,7 @@ class Logo(BboxImage):
             pixels = np.stack([pixels] * 3, axis=-1)
         self.set_data(pixels)
         self.theme = theme
+        self.box = Bbox.unit()
 
     @property
     def height(self) -> float:
@@ -54,14 +55,7 @@ class Logo(BboxImage):
 
     def get_box(self, _renderer: RendererBase | None = None) -> Bbox:
         """Return the place of the logo, in pixels."""
-        fig = cast("Any", self.get_figure(root=True))
-        pixels = fig.dpi / 72
-        whole = whole_figure(fig)
-        width, height = self.width * pixels, self.height * pixels
-        margin = self.theme.margin * pixels
-        above = self.theme.logo_corner == "upper right"
-        bottom = whole.y1 - margin - height if above else whole.y0 + margin
-        return Bbox.from_bounds(whole.x1 - margin - width, bottom, width, height)
+        return self.box
 
     def can_composite(self) -> bool:
         """Return that the logo is not merged with other images, which resamples it."""

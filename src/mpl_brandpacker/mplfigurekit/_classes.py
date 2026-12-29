@@ -10,14 +10,11 @@ import matplotlib.figure
 from matplotlib import cbook
 from matplotlib.text import Text
 
-from . import _adopt, _artists, _layout
+from . import _adopt, _artists, _layout, _rows
 from ._theme import Theme
 
 if TYPE_CHECKING:
     from matplotlib.backend_bases import RendererBase
-
-_HEADER = ("title", "subtitle")
-_FOOTER = ("footnote", "source")
 
 
 class Axes(matplotlib.axes.Axes):
@@ -124,6 +121,59 @@ class Figure(_AddBranded, matplotlib.figure.Figure):
         line = self.theme.source_format.format(source) if source else None
         return self._set_text("source", line, kwargs)
 
+    def set_text(self, name: str, text: str | None, **kwargs: Any) -> Text | None:
+        """Set any text of the header or the footer by its name.
+
+        Parameters
+        ----------
+        name : str
+            Name that `Theme.header` or `Theme.footer` has, e.g. ``"date"``.
+        text : str or None
+            The text. If empty or None, the text is removed.
+        **kwargs
+            `~matplotlib.text.Text` properties; each wins over the theme.
+        """
+        if name == "source":
+            return self.set_source(text, **kwargs)
+        if name in ("logo", "legend"):
+            raise ValueError(f"{name!r} is not a text; use set_logo() or legend()")
+        return self._set_text(name, text, kwargs)
+
+    def legend(self, *args: Any, **kwargs: Any) -> Any:
+        """Add a legend as `matplotlib.figure.Figure.legend` does.
+
+        If the header or the footer of the theme has the item ``"legend"``, the legend
+        goes there, with as many columns as fit. With *loc* or *bbox_to_anchor*, it is
+        placed as in matplotlib.
+        """
+        own_place = {"loc", "bbox_to_anchor"} & set(kwargs)
+        if own_place or "legend" not in self.theme.names:
+            return super().legend(*args, **kwargs)
+        if (old := self.__dict__.get("_mfk_legend")) in self.legends:
+            old.remove()
+        style = {"loc": "upper left", "borderpad": 0, "borderaxespad": 0}
+        kwargs = {**style, "frameon": False, **kwargs}
+        legend = cast("Any", super().legend(*args, **kwargs))
+        legend._mfk_free_columns = not {"ncol", "ncols"} & set(kwargs)
+        self._mfk_legend = legend
+        return legend
+
+    @property
+    def header(self) -> _rows.Band:
+        """Place of the header, for artists that are drawn on it.
+
+        ``fig.header.transform`` maps (0, 0) to its lower left corner and (1, 1) to its
+        upper right one, over the full width of the figure and down to the axes;
+        ``fig.header["title"].transform`` does so for one item. Without content, both
+        have no height.
+        """
+        return self._get_band("header")
+
+    @property
+    def footer(self) -> _rows.Band:
+        """Place of the footer, as `header`."""
+        return self._get_band("footer")
+
     def set_logo(self, image: Any, **kwargs: Any) -> None:
         """Set the logo of this figure; without a call, it has that of the theme.
 
@@ -163,28 +213,49 @@ class Figure(_AddBranded, matplotlib.figure.Figure):
         """Clear the figure as `matplotlib.figure.Figure.clear` does."""
         super().clear(keep_observers=keep_observers)
         self._mfk_texts = {}
-        self._mfk_logo = self._mfk_own_logo = None
+        self._mfk_logo = self._mfk_own_logo = self._mfk_legend = None
+        self._mfk_lines = []
 
     def draw(self, renderer: RendererBase) -> None:
         """Place the header and the footer, then draw the figure."""
-        texts = self._brand_texts()
-        header = [texts[name] for name in _HEADER if name in texts]
-        footer = [texts[name] for name in _FOOTER if name in texts]
-        # Placing marks the figure as changed, and an interactive window would answer
-        # each draw with another one.
-        callback, self.stale_callback = self.stale_callback, None
-        try:
-            _layout.update(
-                self, header, footer, self._brand_logo(), self.theme, renderer
-            )
-        finally:
-            self.stale_callback = callback
+        self._place(renderer)
         self._mfk_is_drawing = True
         try:
             super().draw(renderer)
         finally:
             self._mfk_is_drawing = False
         _layout.remember_engine(self)
+
+    def _place(self, renderer: RendererBase) -> None:
+        """Place the header and the footer, and fit the axes."""
+        items: dict[str, Any] = dict(self._brand_texts())
+        if (logo := self._brand_logo()) is not None:
+            items["logo"] = logo
+        if (legend := self.__dict__.get("_mfk_legend")) in self.legends:
+            items["legend"] = legend
+        # Placing marks the figure as changed, and an interactive window would answer
+        # each draw with another one.
+        callback, self.stale_callback = self.stale_callback, None
+        try:
+            bands = (self.header, self.footer)
+            _layout.update(self, items, bands, self._get_theme(), renderer)
+        finally:
+            self.stale_callback = callback
+
+    def _get_theme(self) -> Theme:
+        """Return the theme, with the corner of the logo of this figure."""
+        logo = self.__dict__.get("_mfk_logo")
+        if not self.__dict__.get("_mfk_own_logo") or logo is None:
+            return self.theme
+        return dataclasses.replace(self.theme, logo_corner=logo.theme.logo_corner)
+
+    def _get_band(self, name: Any) -> _rows.Band:
+        key = f"_mfk_{name}"
+        if key not in self.__dict__:
+            self.__dict__[key] = _rows.Band(self)
+        band = self.__dict__[key]
+        band._names = list(_rows.get_names(self._get_theme().get_rows(name)))
+        return band
 
     def _brand_logo(self) -> _artists.Logo | None:
         """Return the logo; it is that of the theme, unless the user has set one."""
