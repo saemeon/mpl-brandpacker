@@ -104,5 +104,5 @@ def test_without_mpltablekit_the_error_says_what_to_install(monkeypatch):
     monkeypatch.setitem(sys.modules, "mpltablekit", None)
     plt = _pyplot(table_theme="report")
     plt.subplots()
-    with pytest.raises(ImportError, match="pip install"):
+    with pytest.raises(ImportError, match=r"pip install .mpl-brandpacker\[table\]"):
         plt.table(DATA)

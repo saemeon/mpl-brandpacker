@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
-    from mpltablekit import Theme  # ty:ignore[unresolved-import]
+    from mpltablekit import Theme
 
 # ---------------------------------------------------------------------------
 # Global state

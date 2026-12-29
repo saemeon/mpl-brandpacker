@@ -21,7 +21,7 @@ ax.set_xlabel("Quarter")
 plt.show()
 ```
 
-Draw a pandas DataFrame as a branded table (needs `pip install "mpltablekit>=0.4"`):
+Draw a pandas DataFrame as a branded table (Python 3.11 or newer):
 
 ```python
 fig, ax = plt.subplots()

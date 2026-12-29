@@ -6,6 +6,7 @@ Package your brand design into a `matplotlib.pyplot` drop-in replacement. Define
 
 ```bash
 pip install mpl-brandpacker
+pip install "mpl-brandpacker[table]"  # with branded tables
 ```
 
 ## Quick start
@@ -168,7 +169,7 @@ ax.mpl.set_xlabel()  # original Axes.set_xlabel
 
 ### 5. Tables
 
-With a `table_theme`, `plt.table(df)` draws a pandas DataFrame as a branded table, with [mpltablekit](https://github.com/saemeon/mpltablekit) (`pip install "mpltablekit>=0.4"`):
+With a `table_theme`, `plt.table(df)` draws a pandas DataFrame as a branded table, with [mpltablekit](https://github.com/saemeon/mpltablekit) (`pip install "mpl-brandpacker[table]"`, Python 3.11 or newer):
 
 ```python
 import mpltablekit as mtk

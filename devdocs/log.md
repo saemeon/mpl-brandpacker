@@ -24,3 +24,6 @@ Toolkit item "Tooling baseline".
 
 ## [2026-12-29] decision | Branded tables through mpltablekit
 Owner: add a table design to the brand packages. `configure(table_theme=)` takes an `mpltablekit.Theme`, a name, or a function that returns a theme (called per table, so `FontSizes.scaled()` works). `plt.table` draws a DataFrame with it; any other call, and a brand without a theme, stays with matplotlib. mpltablekit is imported only when a table is drawn.
+
+## [2026-12-29] done | Install extra for tables
+mpltablekit 0.4.0 is on PyPI. `mpl-brandpacker[table]` installs it, and the `test` group holds it, so CI runs the table tests on Python 3.11 and newer. mpltablekit needs Python 3.11 and this package allows 3.10: there the extra installs nothing, the four table tests skip, and the error message names the version. The brand template depends on the extra, since it ships a table theme. Checks: 98 passed on Python 3.11, 3.13 and 3.14; 94 passed and 4 skipped on 3.10; the built wheel with the extra draws a branded table.

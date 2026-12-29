@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from matplotlib.axes import Axes
-    from mpltablekit import Table  # ty:ignore[unresolved-import]
+    from mpltablekit import Table
 
 
 def draw_table(data: pd.DataFrame, ax: Axes, **kwargs: Any) -> Table:
@@ -31,9 +31,12 @@ def draw_table(data: pd.DataFrame, ax: Axes, **kwargs: Any) -> Table:
         ``theme`` replaces it.
     """
     try:
-        import mpltablekit as mtk  # ty:ignore[unresolved-import]
+        import mpltablekit as mtk
     except ImportError as err:
-        msg = 'branded tables need mpltablekit: pip install "mpltablekit>=0.4"'
+        msg = (
+            "branded tables need mpltablekit, on Python 3.11 or newer: "
+            'pip install "mpl-brandpacker[table]"'
+        )
         raise ImportError(msg) from err
 
     kwargs.setdefault("theme", _config.get_table_theme())
