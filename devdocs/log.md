@@ -117,3 +117,14 @@ The candidates of the entry above are built (owner). `Row` and `Line` in `mplfig
 
 ## [2026-12-29] decision | The figure kit stays here for now
 Goal (owner): brandpacker only packs values and applies them; the kit becomes a package of its own. When: once its interface has held in the internal trial, since two packages need two releases for each change. It imports nothing of the rest, so moving it is cheap.
+
+## [2026-12-29] decision | The look of a text stands in its row
+`mfk.Text("date", color="grey")` replaces `Brand(texts=...)` and `Theme(texts=...)` (owner): the place and the look of a text are now in one line. A name alone has the look of the theme.
+
+## [2026-12-29] done | `Brand.scale`
+`scaled()` now enlarges all that is a size, not only the fonts. A test compares a figure twice as large at half the dpi with the original: the pixels are the same. Limits of matplotlib: hatches have a fixed size, and the number of ticks is rounded.
+
+## [2026-12-29] finding | Can the figure kit stand alone?
+- Its files alone, without this package: 206 tests pass on Python 3.13 and 3.14; 4 tests are about `Brand`.
+- 20 charts and 69 unchanged example files of the internal design were run with it. No fault of the kit in the header, the footer or the layout.
+- Open before a release of its own: two private names that users need, `_mfk_is_new` in `set_style` and `_brand_texts` to read a text (`brand.py`), and `_place` as a hook between placing and drawing (the trial); the word "brand" in its code; tests of the kit mixed with tests of `Brand` in `test_rows.py`; its own docs. The rows are one day old.

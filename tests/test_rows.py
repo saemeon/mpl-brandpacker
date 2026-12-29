@@ -444,7 +444,7 @@ def test_clear_and_another_theme_start_anew():
         ({"header": ["title"], "logo": LOGO, "footer": []}, ValueError),
         ({"margin": (1, 2)}, ValueError),
         ({"pad": (1, 2, 3)}, ValueError),
-        ({"texts": {"title": {}}}, ValueError),
+        ({"header": [mfk.Text("title"), "title"]}, ValueError),
     ],
 )
 def test_a_wrong_theme_fails_at_once(values, error):
@@ -457,6 +457,23 @@ def test_other_wrong_values_fail_at_once():
         mfk.Row("title", align="middle")
     with pytest.raises(ValueError, match="set_logo"):
         make().set_text("logo", "x")
+    with pytest.raises(ValueError, match="logo"):
+        mfk.Text("logo")
+    with pytest.raises(ValueError, match="wieght"):
+        mfk.Text("title", wieght="bold")
+
+
+def test_the_look_in_a_row_wins_over_the_theme_and_a_call_over_both():
+    header = [mfk.Row([mfk.Text("title", size=20, color="red")], right="date")]
+    theme = {"title": {"fontsize": 8, "weight": "normal"}, "text": {"color": "blue"}}
+    fig = make(header, **theme)
+    title, date = fig.set_title("Title"), fig.set_text("date", "June")
+    assert (title.get_fontsize(), title.get_color()) == (20, "red")
+    assert title.get_fontweight() == "normal"
+    assert date.get_color() == "blue"
+    assert fig.set_title("Title", color="green").get_color() == "green"
+    fig.canvas.draw()
+    assert box(fig, "title")[0] == pytest.approx(10)
 
 
 # --- brand -------------------------------------------------------------------
@@ -467,11 +484,12 @@ VALUES = {"colors": {"primary": "green"}, "cycle": ["primary"]}
 def test_a_brand_has_rows_texts_and_distances():
     brand = mbp.Brand(
         **VALUES,
-        header=[mfk.Row("title", right="date")],
-        texts={
-            "title": {"family": "DejaVu Serif", "weight": 400},
-            "date": {"color": "red", "size": 7},
-        },
+        header=[
+            mfk.Row(
+                mfk.Text("title", family="DejaVu Serif", weight=400),
+                right=mfk.Text("date", color="red", size=7),
+            )
+        ],
         spacing={"margin": 25},
         align_axes=True,
     )
@@ -480,7 +498,7 @@ def test_a_brand_has_rows_texts_and_distances():
     fig.canvas.draw()
     assert title.get_fontfamily() == ["DejaVu Serif"]
     assert title.get_fontweight() == 400
-    assert title.get_fontsize() == 13  # of the brand, since `texts` has no size
+    assert title.get_fontsize() == 13  # of the brand, since the row has no size
     assert (date.get_color(), date.get_fontsize()) == ("red", 7)
     assert box(fig, "title")[0] == pytest.approx(25)
     assert brand.theme.align_axes
@@ -491,8 +509,8 @@ def test_a_brand_has_rows_texts_and_distances():
 
 
 @pytest.mark.parametrize(
-    "values", [{"spacing": {"margins": 3}}, {"texts": {"dates": {}}}]
+    "values", [{"spacing": {"margins": 3}}, {"scale": 0}, {"scale": -1}]
 )
-def test_a_typo_in_a_brand_fails_at_once(values):
-    with pytest.raises(ValueError, match=r"margins|dates"):
+def test_a_wrong_value_in_a_brand_fails_at_once(values):
+    with pytest.raises(ValueError, match=r"margins|scale"):
         mbp.Brand(**VALUES, **values)

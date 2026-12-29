@@ -19,6 +19,7 @@ from __future__ import annotations
 import dataclasses
 import functools
 import inspect
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -29,9 +30,8 @@ import matplotlib.figure
 import matplotlib.table
 import pandas as pd
 from cycler import cycler
-from matplotlib import cbook, font_manager
+from matplotlib import font_manager
 from matplotlib.colors import is_color_like
-from matplotlib.font_manager import FontProperties
 from matplotlib.image import imread
 from matplotlib.text import Text
 from PIL import UnidentifiedImageError
@@ -47,6 +47,37 @@ if TYPE_CHECKING:
 _MM_PER_INCH = 25.4
 _FONT_SIZES = {"title": 13.0, "subtitle": 10.0, "body": 9.0, "note": 8.0}
 _SPACING = ("margin", "gap", "column_gap", "pad")
+# The rcParams that are sizes, for `Brand.scale`.
+_SIZES = (
+    "font.size",
+    "axes.titlesize",
+    "axes.titlepad",
+    "axes.labelsize",
+    "axes.labelpad",
+    "axes.linewidth",
+    "grid.linewidth",
+    "legend.fontsize",
+    "lines.linewidth",
+    "lines.markersize",
+    "lines.markeredgewidth",
+    "patch.linewidth",
+    "hatch.linewidth",
+    "errorbar.capsize",
+    "figure.constrained_layout.w_pad",
+    "figure.constrained_layout.h_pad",
+    *(f"{axis}tick.labelsize" for axis in "xy"),
+    *(
+        f"{axis}tick.{which}.{size}"
+        for axis in "xy"
+        for which in ("major", "minor")
+        for size in ("size", "width", "pad")
+    ),
+    *(
+        name
+        for name in mpl.rcParamsDefault
+        if re.match(r"boxplot\..*(width|size)$", name)
+    ),
+)
 _ROLES = {"text": "#1a1a1a", "muted": "#595959", "grid": "#e0e0e0"}
 
 
@@ -186,7 +217,6 @@ class Figure(mfk.Figure):
         return title.get_text() if title else ""
 
 
-_THEME_TEXTS = ("title", "subtitle", "footnote", "source")
 _POSITION = ("x", "y", "loc", "pad", "ha", "horizontalalignment", "va")
 _POSITION += ("verticalalignment",)
 
@@ -215,14 +245,10 @@ class Brand:
         without a given size.
     source : str
         Format string of the source line, with ``{}`` for the source.
-    texts : mapping
-        `~matplotlib.text.Text` properties by name of the text, e.g. ``{"title":
-        {"fontfamily": "Georgia"}}``. Names other than those in *font_sizes* are for
-        further texts in *header* and *footer*, which ``fig.set_text`` sets.
     header, footer : list, optional
-        Rows from top to bottom, as for `mplfigurekit.Theme`, e.g. ``["title",
-        mfk.Row("subtitle", right="date"), "legend"]``. If None, title and subtitle, and
-        footnote and source, with the logo at their right.
+        Rows from top to bottom, as for `mplfigurekit.Theme`, e.g.
+        ``[mfk.Text("title", weight="normal"), mfk.Row("subtitle", right="date")]``. If
+        None, title and subtitle, and footnote and source, with the logo at their right.
     spacing : mapping
         Distances in points for ``"margin"``, ``"gap"``, ``"column_gap"`` and
         ``"pad"``, as for `mplfigurekit.Theme`.
@@ -246,6 +272,9 @@ class Brand:
         Subclasses of `Axes` and `Figure`, for more than values.
     rc : mapping
         Further rcParams; each wins over the other values.
+    scale : float
+        Factor for all of the above that is a size, except the figure size: fonts,
+        distances, lines, markers and the logo. A *table_theme* keeps its sizes.
     """
 
     colors: Mapping[str, str]
@@ -257,7 +286,6 @@ class Brand:
         default_factory=lambda: {"default": (160, 100)}
     )
     source: str = "Source: {}"
-    texts: Mapping[str, Mapping[str, Any]] = dataclasses.field(default_factory=dict)
     header: Sequence[Any] | None = None
     footer: Sequence[Any] | None = None
     spacing: Mapping[str, Any] = dataclasses.field(default_factory=dict)
@@ -270,6 +298,7 @@ class Brand:
     axes_class: type[Axes] = Axes
     figure_class: type[Figure] = Figure
     rc: Mapping[str, Any] = dataclasses.field(default_factory=dict)
+    scale: float = 1
 
     def __post_init__(self) -> None:
         """Check the values, so that a typo shows here and not in a chart."""
@@ -297,9 +326,9 @@ class Brand:
             raise KeyError(f"rc: not in rcParams: {sorted(unknown)}")
         for file in self.font_files:
             font_manager.fontManager.addfont(file)
-        names = self.theme.names  # reads the logo and checks the rows too
-        if unknown := set(self.texts) - {*_THEME_TEXTS, *names}:
-            raise ValueError(f"texts: not in header or footer: {sorted(unknown)}")
+        if not self.scale > 0:
+            raise ValueError(f"scale must be positive, not {self.scale!r}")
+        _ = self.theme  # reads the logo and checks the rows
 
     @functools.cached_property
     def rcparams(self) -> dict[str, Any]:
@@ -338,19 +367,22 @@ class Brand:
             "figure.figsize": self.figsize(next(iter(self.figure_sizes_mm))),
             **self.rc,
         }
+        if self.scale != 1:
+            for name in _SIZES:
+                size = rcparams.get(name, mpl.rcParamsDefault[name])
+                if not isinstance(size, str):  # "large" follows font.size
+                    rcparams[name] = size * self.scale
         return rcparams
 
     @functools.cached_property
     def theme(self) -> mfk.Theme:
         """The look of the header and the footer."""
-        names = mfk.Theme(header=self.header, footer=self.footer).names
-        further = set(names) - {*_THEME_TEXTS, "logo", "legend"}
         theme = mfk.Theme(
             title=self._look("title"),
             subtitle=self._look("subtitle"),
             footnote=self._look("footnote"),
             source=self._look("source"),
-            texts={name: self._look(name) for name in further},
+            text=self._look("note"),
             header=self.header,
             footer=self.footer,
             **cast("Any", self.spacing),
@@ -360,7 +392,7 @@ class Brand:
             logo_height=self.logo_height_mm / _MM_PER_INCH * 72,
             logo_corner=self.logo_corner,
         )
-        return theme
+        return theme if self.scale == 1 else theme.scaled(self.scale)
 
     def figsize(self, name: str) -> tuple[float, float]:
         """Return the figure size *name* in inches, for *figsize* of matplotlib."""
@@ -371,13 +403,11 @@ class Brand:
         return width / _MM_PER_INCH, height / _MM_PER_INCH
 
     def scaled(self, factor: float) -> Brand:
-        """Return the brand with all font sizes times *factor*, e.g. for slides."""
-        sizes = {name: self._font_size(name) * factor for name in _FONT_SIZES}
-        texts = {name: dict(look) for name, look in self.texts.items()}
-        for look in texts.values():
-            for key in {"size", "fontsize"} & set(look):
-                look[key] = FontProperties(size=look[key]).get_size_in_points() * factor
-        return dataclasses.replace(self, font_sizes=sizes, texts=texts)
+        """Return the brand with all but the figure size times *factor*, e.g. for slides.
+
+        Fonts, distances, lines, markers and the logo grow, as `scale` says.
+        """
+        return dataclasses.replace(self, scale=self.scale * factor)
 
     def pyplot(self) -> ModuleType:
         """Return a copy of matplotlib.pyplot that makes figures of this brand.
@@ -447,14 +477,12 @@ class Brand:
 
     def _look(self, name: str) -> dict[str, Any]:
         """Return the properties of a text in the header or the footer."""
-        look = {
+        return {
             "fontsize": self._font_size(name if name in _FONT_SIZES else "note"),
             "color": self._role("text" if name == "title" else "muted"),
             "fontfamily": self.rcparams["font.family"],
             "wrap": self.wrap,
         }
-        own = cbook.normalize_kwargs(dict(self.texts.get(name, {})), Text)
-        return {**look, **own}
 
     def _font_size(self, name: str) -> float:
         return self.font_sizes.get(name, _FONT_SIZES[name])
@@ -474,7 +502,7 @@ def _table_theme(brand: Brand) -> mpltablekit.Theme:
         header = t.cells[: t.spec.n_header, :]
         header.set(facecolor=primary, color="white", fontweight="bold", height=1.6)
         rows = t.rows[:]
-        rows.set(edgecolor=muted, linewidth=0.5, visible_edges="B")
+        rows.set(edgecolor=muted, linewidth=0.5 * brand.scale, visible_edges="B")
         rows.set(color=text, height=1.5)
 
     theme = mtk.Theme(

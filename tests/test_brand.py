@@ -18,6 +18,7 @@ from matplotlib.colors import to_hex
 from matplotlib.pyplot import subplots as imported_earlier
 
 import mpl_brandpacker as mbp
+from mpl_brandpacker import mplfigurekit as mfk
 
 GREEN, ORANGE = "#0b6e4f", "#e07a1f"
 VALUES = {
@@ -94,8 +95,53 @@ def test_a_wrong_value_is_named(change, message):
         mbp.Brand(**{**VALUES, **change})
 
 
-def test_scaled_changes_the_font_sizes_only(brand):
+@pytest.mark.parametrize("table", [False, True])
+def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
+    logo = np.zeros((10, 20, 3))
+
+    def draw(scale):
+        brand = mbp.Brand(
+            **VALUES,
+            logo=logo,
+            header=[
+                mfk.Row(mfk.Text("title", size=15), right="logo"),
+                mfk.Row("subtitle", right=mfk.Text("date", color="red", size=7), gap=6),
+                mfk.Line(1, length=80, gap=5),
+                "legend",
+            ],
+            align_axes=True,
+            rc={"figure.constrained_layout.use": True, "lines.linewidth": 2},
+        ).scaled(scale)
+        size = (4 * scale, 3 * scale)
+        fig, ax = brand.pyplot().subplots(figsize=size, dpi=200 / scale)
+        if table:
+            pytest.importorskip("mpltablekit")
+            ax.table(pd.DataFrame({"a": [1.5, 2], "b": [3, 4]}))
+        else:
+            ax.plot([1, 3, 2], marker="o", label="line")
+            ax.bar([0, 1, 2], [1, 2, 1], label="bar", edgecolor="black")
+            ax.errorbar([0, 1], [2, 2], 0.5, capsize=None)
+            ax.boxplot([[1, 2, 3, 9]], positions=[3])
+            # matplotlib rounds the number of ticks, which can differ by one
+            ax.set(xlabel="x", ylabel="y", title="axes title", yticks=[0, 5, 10])
+            fig.legend()
+        fig.set_title("Title")
+        fig.set_subtitle("Subtitle")
+        fig.set_text("date", "June")
+        fig.set_source("Bank")
+        fig.canvas.draw()
+        brand.deactivate()
+        return np.asarray(fig.canvas.buffer_rgba()).astype(int)
+
+    assert abs(draw(1) - draw(2)).max() <= 3
+
+
+def test_scaled_doubles_the_values(brand):
     big = brand.scaled(2)
+    assert big.theme.column_gap == 16
+    assert big.rcparams["figure.constrained_layout.w_pad"] == pytest.approx(
+        6 / 72, 1e-3
+    )
     assert big.rcparams["font.size"] == 18
     assert big.theme.title["fontsize"] == 28
     assert big.figsize("full") == brand.figsize("full")

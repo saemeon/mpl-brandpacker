@@ -285,8 +285,7 @@ class Figure(_AddBranded, matplotlib.figure.Figure):
         if name in texts:
             texts.pop(name).remove()
         if text:
-            # aliases, e.g. "size" for "fontsize", would count as two properties
-            theme = cbook.normalize_kwargs(self.theme.text_properties(name), Text)
+            theme = self.theme.text_properties(name)
             properties = {**theme, **cbook.normalize_kwargs(kwargs, Text)}
             made = cast("Any", self.text(0, 0, text, **properties))
             _adopt.set_class(made, _artists.Text, _artists.Text)

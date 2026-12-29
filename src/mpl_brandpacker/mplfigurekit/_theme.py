@@ -1,9 +1,14 @@
 """Look of the header and the footer."""
 
+from __future__ import annotations
+
 import itertools
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
-from typing import Any, Literal
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal, cast
+
+import matplotlib.text
+from matplotlib import cbook
 
 from . import _rows
 
@@ -27,12 +32,11 @@ class Theme:
         lines.
     source_format : str
         Format string of the source line, with ``{}`` for the source.
-    texts : mapping
-        `~matplotlib.text.Text` properties of further texts by name, e.g.
-        ``{"date": {"color": "red"}}``. `Figure.set_text` sets such a text.
+    text : mapping
+        Properties of all further texts, i.e. those with a name of your own.
     header, footer : list, optional
-        Rows from top to bottom: names of texts, ``"logo"``, ``"legend"``, `Row`,
-        `Line`. What a figure does not have takes no room. If None, the title and the
+        Rows from top to bottom: names of texts, `Text`, ``"logo"``, ``"legend"``,
+        `Row`, `Line`. What a figure does not have takes no room. If None, the title and the
         subtitle, and the footnote and the source, with the logo at their right.
     margin : float or (left, bottom, right, top)
         Distance of the header and the footer from the edges of the figure, in points.
@@ -60,7 +64,7 @@ class Theme:
     footnote: Mapping[str, Any] = field(default_factory=dict)
     source: Mapping[str, Any] = field(default_factory=dict)
     source_format: str = "Source: {}"
-    texts: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    text: Mapping[str, Any] = field(default_factory=dict)
     header: Sequence[Any] | None = None
     footer: Sequence[Any] | None = None
     margin: float | tuple[float, float, float, float] = 10
@@ -82,8 +86,6 @@ class Theme:
             raise ValueError("margin: use a number or (left, bottom, right, top)")
         if len(self.pads) != 2:
             raise ValueError("pad: use a number or (header, footer)")
-        if known := set(_DEFAULTS) & set(self.texts):
-            raise ValueError(f"texts: {sorted(known)} have arguments of their own")
         names = self.names
         if twice := {name for name in names if names.count(name) > 1}:
             raise ValueError(f"header, footer: {sorted(twice)} more than once")
@@ -124,6 +126,41 @@ class Theme:
 
     def text_properties(self, name: str) -> dict[str, Any]:
         """Return the properties of the text *name*, e.g. ``"title"``."""
-        if name in _DEFAULTS:
-            return {**_DEFAULTS[name], **getattr(self, name)}
-        return {**_DEFAULTS["footnote"], **self.texts.get(name, {})}
+        default = _DEFAULTS.get(name, _DEFAULTS["footnote"])
+        own = getattr(self, name) if name in _DEFAULTS else self.text
+        items = _rows.get_items([self.get_rows("header"), self.get_rows("footer")])
+        in_row = [
+            item.properties
+            for item in items
+            if isinstance(item, _rows.Text) and item.name == name
+        ]
+        properties = dict(default)
+        for further in (own, *in_row):
+            # aliases, e.g. "size" for "fontsize", would count as two properties
+            properties |= cbook.normalize_kwargs(dict(further), matplotlib.text.Text)
+        return properties
+
+    def scaled(self, factor: float) -> Theme:
+        """Return the theme with all sizes and distances times *factor*."""
+        texts = {
+            name: _rows.scale_font(self.text_properties(name), factor)
+            for name in _DEFAULTS
+        }
+        text = {**_DEFAULTS["footnote"], **self.text}
+        rows = {
+            band: None if rows is None else _rows.scale(rows, factor)
+            for band, rows in (("header", self.header), ("footer", self.footer))
+        }
+        left, bottom, right, top = (margin * factor for margin in self.margins)
+        above, below = (pad * factor for pad in self.pads)
+        scaled = replace(
+            self,
+            **cast("Any", texts | rows),
+            text=_rows.scale_font(text, factor),
+            margin=(left, bottom, right, top),
+            gap=self.gap * factor,
+            column_gap=self.column_gap * factor,
+            pad=(above, below),
+            logo_height=self.logo_height * factor,
+        )
+        return scaled

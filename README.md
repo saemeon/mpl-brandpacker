@@ -72,7 +72,7 @@ There are three ways to apply a brand:
 - A `Figure()` made without pyplot needs `brand.apply(fig)`.
 - With the pyplots of two brands in one program, the rcParams are those of the brand whose `plt` made the last figure.
 - The axes of `mpl_toolkits.axes_grid1.ImageGrid` place themselves, so they do not make room for the header and the footer.
-- `brand.scaled(1.5)` is the same brand with larger fonts, e.g. for slides.
+- `brand.scaled(1.5)` is the same brand with larger fonts, distances, lines and markers, e.g. for slides. The figure size stays, and so does a `table_theme` of your own.
 
 ## Use it without changing any code
 
@@ -123,12 +123,13 @@ from mpl_brandpacker import mplfigurekit as mfk
 brand = mbp.Brand(
     ...,
     header=[
-        mfk.Row("title", right="date"),
+        mfk.Row(
+            mfk.Text("title", weight="normal"), right=mfk.Text("date", color="grey")
+        ),
         "subtitle",
         mfk.Line(0.5, color="grey"),
         "legend",
     ],
-    texts={"title": {"weight": "normal"}, "date": {"color": "grey"}},
     spacing={"margin": 10, "gap": 4, "column_gap": 8, "pad": 8},  # in points
     align_axes=True,  # the axes keep the side margins too
     rc={"figure.constrained_layout.use": True},  # align_axes needs this layout
@@ -144,7 +145,7 @@ fig.legend()  # goes into its row
 
 ![A line chart with a date beside the title, and a line and the legend below the subtitle](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/header_rows.png)
 
-- An item is the name of a text, `"logo"`, `"legend"`, a `Line`, or a list of these above each other. A `Row` has one at the `left`, in the `center` and at the `right`.
+- An item is the name of a text, `"logo"`, `"legend"`, a `Line`, or a list of these above each other. `Text` adds properties of matplotlib to a name; without them, the text has the font and colour of the brand. A `Row` has one at the `left`, in the `center` and at the `right`.
 - What a figure does not have takes no room.
 - A legend gets as many columns as fit. A text with `wrap=True` breaks into lines before it reaches its neighbour. If an item still has too little room, a warning names it.
 - `margin` can also be `(left, bottom, right, top)`, and `pad` `(header, footer)`. `Row` and `Line` take a `gap` of their own.

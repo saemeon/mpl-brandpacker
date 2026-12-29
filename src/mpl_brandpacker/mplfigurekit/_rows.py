@@ -13,10 +13,12 @@ import warnings
 from collections.abc import Iterator, Sequence
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+import matplotlib.text
+from matplotlib import cbook
+from matplotlib.font_manager import FontProperties
 from matplotlib.legend import Legend
 from matplotlib.lines import Line2D
 from matplotlib.offsetbox import VPacker
-from matplotlib.text import Text
 from matplotlib.transforms import (
     Bbox,
     BboxTransformFrom,
@@ -34,17 +36,49 @@ if TYPE_CHECKING:
     from ._theme import Theme
 
 
+class Text:
+    """Text of the header or the footer, with its look.
+
+    Its name alone, e.g. ``"date"``, is the same with the look of the theme.
+
+    Parameters
+    ----------
+    name : str
+        ``"title"``, ``"subtitle"``, ``"footnote"``, ``"source"``, or a name of your own
+        that `Figure.set_text` takes.
+    **properties
+        `~matplotlib.text.Text` properties; each wins over the theme.
+    """
+
+    def __init__(self, name: str, /, **properties: Any) -> None:
+        if name in ("logo", "legend"):
+            raise ValueError(f"{name!r} is not a text; use its name alone")
+        self.name = name
+        # one name per property, since "size" and "fontsize" are the same
+        self.properties = cbook.normalize_kwargs(properties, matplotlib.text.Text)
+        for key in self.properties:
+            if key != "fontproperties" and not hasattr(
+                matplotlib.text.Text, f"set_{key}"
+            ):
+                raise ValueError(f"{name}: a text has no property {key!r}")
+
+    def __repr__(self) -> str:
+        """Return the call that makes it."""
+        parts = [repr(self.name), *(f"{k}={v!r}" for k, v in self.properties.items())]
+        return f"Text({', '.join(parts)})"
+
+
 @dataclasses.dataclass(frozen=True)
 class Row:
     """Items side by side in the header or the footer.
 
-    An item is the name of a text, ``"logo"``, ``"legend"``, a `Line`, or a list of
-    these, which are then above each other. If the items are too wide together, the
+    An item is the name of a text or a `Text`, ``"logo"``, ``"legend"``, a `Line`, or a
+    list of these, which are then above each other. If the items are too wide together, the
     widest ones get less room: a text with ``wrap=True`` and a legend break into lines.
 
     Parameters
     ----------
-    left, center, right : str, Line or list, optional
+    left, center, right : str, Text, Line or list, optional
         Items of the row.
     gap : float, optional
         Distance to the row above, in points. If None, that of the theme.
@@ -137,19 +171,54 @@ class Band(Place):
         return self._places[name]
 
 
-def get_names(rows: Any) -> Iterator[str]:
-    """Yield the names in *rows*; raise a TypeError for what is no item."""
-    if isinstance(rows, str):
+def get_items(rows: Any) -> Iterator[str | Text]:
+    """Yield the names and texts in *rows*; raise a TypeError for what is no item."""
+    if isinstance(rows, str | Text):
         yield rows
     elif isinstance(rows, Row):
         for item in rows.items:
             if item is not None:
-                yield from get_names(item)
+                yield from get_items(item)
     elif isinstance(rows, Sequence):
         for row in rows:
-            yield from get_names(row)
+            yield from get_items(row)
     elif not isinstance(rows, Line):
-        raise TypeError(f"{rows!r} is not a name, a Row, a Line or a list of these")
+        raise TypeError(
+            f"{rows!r} is not a name, a Text, a Row, a Line or a list of these"
+        )
+
+
+def get_names(rows: Any) -> Iterator[str]:
+    """Yield the names of the items in *rows*."""
+    for item in get_items(rows):
+        yield item if isinstance(item, str) else item.name
+
+
+def scale(item: Any, factor: float) -> Any:
+    """Return *item* with all its sizes and distances times *factor*."""
+    if isinstance(item, Text):
+        return Text(item.name, **scale_font(item.properties, factor))
+    if isinstance(item, Row):
+        left, center, right = (scale(part, factor) for part in item.items)
+        gap = None if item.gap is None else item.gap * factor
+        return dataclasses.replace(item, left=left, center=center, right=right, gap=gap)
+    if isinstance(item, Line):
+        sizes = {name: getattr(item, name) for name in ("linewidth", "length", "gap")}
+        return dataclasses.replace(
+            item, **{k: v * factor for k, v in sizes.items() if v is not None}
+        )
+    if item is None or isinstance(item, str):
+        return item
+    return [scale(row, factor) for row in item]
+
+
+def scale_font(properties: Any, factor: float) -> dict[str, Any]:
+    """Return text *properties* with the font size, if there is one, times *factor*."""
+    scaled = cbook.normalize_kwargs(dict(properties), matplotlib.text.Text)
+    if "fontsize" in scaled:
+        size = FontProperties(size=scaled["fontsize"]).get_size_in_points()
+        scaled["fontsize"] = size * factor
+    return scaled
 
 
 def place(
@@ -230,6 +299,8 @@ class _Placer:
             return self.measure_row(item, width)
         if isinstance(item, str):
             return self.measure_artist(self.items.get(item), width)
+        if isinstance(item, Text):
+            return self.measure(item.name, width)
         if item is None:
             return _Size()
         rows = self.get_stack(item, width)
@@ -322,6 +393,8 @@ class _Placer:
         *side* is 0 for the left, 0.5 for the centre and 1 for the right, and *limit*
         where the next item or the edge of the figure is.
         """
+        if isinstance(item, Text):
+            item = item.name
         size = self.measure(item, width)
         if isinstance(item, Row):
             self.place_row(item, x, y, width, size, limit)
@@ -379,7 +452,7 @@ class _Placer:
     ) -> None:
         box = Bbox([[x, y - size.height], [x + size.width, y]])
         self.band._get_place(name)._set(box, self.whole)
-        if isinstance(artist, Text):
+        if isinstance(artist, matplotlib.text.Text):
             artist.set_horizontalalignment(("left", "center", "right")[int(side * 2)])
             now = artist.get_window_extent(self.renderer)
             artist.set_position(
