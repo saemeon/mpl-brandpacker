@@ -18,7 +18,7 @@ The design of a brand for matplotlib charts and tables, in one Python file of va
 - Read `devdocs/memory.md` before larger tasks.
 - Extracted from snbplt. Never import snbplt, and snbplt never imports mpl-brandpacker (`toolkit/devdocs/architecture.md`).
 - `create_brand` copies `src/mpl_brandpacker/_brand_template.py`.
-- The header, the footer and the base classes are in `~/Git/mplfigurekit` (`import mplfigurekit as mfk`), a path source in `pyproject.toml` until its first release. Do not push before that: the CI cannot find it.
+- The header, the footer and the base classes are in `~/Git/mplfigurekit` (`import mplfigurekit as mfk`), a dependency from PyPI. To try a change there: `uv run --with-editable ../mplfigurekit pytest -q`.
 - Only `_activation.py` touches matplotlib's global state; `autoload.py` writes it to a `matplotlibrc`.
 - Python floor `>=3.13`, for users and development.
 - Made from pytemplate (`.copier-answers.yml`); `copier update` pulls template changes.

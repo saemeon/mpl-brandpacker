@@ -137,3 +137,6 @@ Goal (owner): brandpacker only packs values and applies them; the kit becomes a 
 
 ## [2026-12-29] decision | The figure kit is a package of its own
 `mplfigurekit` moved to `~/Git/mplfigurekit` (owner), a dependency here. Hard cut: `import mplfigurekit as mfk` replaces `from mpl_brandpacker import mplfigurekit as mfk`. The names of the last open point are public there: `Figure.get_text`, `Axes.adopted`, `Figure.update_layout`. Before a push or a release here, the kit needs its own release, and the path source in `pyproject.toml` goes.
+
+## [2026-12-29] done | mplfigurekit 0.1.0 from PyPI
+Released (owner); `mplfigurekit>=0.1` replaces the path source, so this repo can be pushed.
