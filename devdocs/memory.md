@@ -11,4 +11,5 @@ Gotchas, quirks and "deliberate, not a bug". Curated: rewrite entries as things 
 - The hook path `mpl_brandpacker.autoload:brand_new_figure` stands in files of users. Do not rename it.
 - A new axes is not styled again if the rcParams come from its brand (`_activation.is_in_force`). Else settings that the user makes after `activate()` would be lost.
 - The brand itself is an attribute of the figure (`fig.brand`), not of a class made per brand: such a class could not be pickled.
-- What concerns the header and the footer is in `~/Git/mplfigurekit/devdocs/memory.md`.
+- Without a layout engine, matplotlib keeps the place of the axes, so a legend below a panel can leave the figure. A brand with a `panel` needs the constrained layout in its `rc`.
+- What concerns the header, the footer and the panels is in `~/Git/mplfigurekit/devdocs/memory.md`.

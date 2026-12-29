@@ -128,6 +128,23 @@ def test_scripts_of_the_folder_have_the_brand(folder):
     assert result.stderr == ""
 
 
+def test_plt_title_of_a_script_is_that_of_the_axes(folder):
+    brand = BRAND.replace("colors={}", 'colors={}, panel=["title", "axes"]')
+    (folder / "acme.py").write_text(brand)
+    (folder / "script.py").write_text(
+        "import matplotlib.pyplot as plt\n"
+        "fig, ax = plt.subplots()\n"
+        "plt.title('axes')\n"
+        "plt.suptitle('figure')\n"
+        "print(fig.get_text('title'), ax.get_text('title'))\n"
+    )
+    run = python(folder, *RUN, "acme.py:other", "script.py")
+    assert run.stdout.split() == ["figure", "axes"], run.stderr
+    assert python(folder, *AUTOLOAD, "acme.py:other").returncode == 0
+    result = python(folder, "script.py")
+    assert result.stdout.split() == ["figure", "axes"], result.stderr
+
+
 def test_the_brand_can_be_elsewhere(folder):
     (folder / "work").mkdir()
     done = python(folder, *AUTOLOAD, "acme.py", "--folder", "work")

@@ -25,6 +25,9 @@ this version: write a new brand file with `python -m mpl_brandpacker.create_bran
   other or in columns (`mfk.Row`, `mfk.Col`).
   `mfk.Text("title", weight="normal")` has the look of a text; `spacing` and
   `align_axes` set the distances.
+- `Brand(body=..., panel=..., within=...)`: items beside the axes, rows around each
+  single axes, and a header that starts and ends with the axes. `spacing` has
+  `panel_pad`. `ax.set_title` and `ax.legend` fill the rows of a panel.
 - `brand.scaled(1.5)`: all but the figure size larger, e.g. for slides.
 - `fig.header.transform` and `fig.footer.transform`, to draw on the header and the footer.
 - A warning if a text of the header or the footer has too little room.

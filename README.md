@@ -70,6 +70,7 @@ There are three ways to apply a brand:
 - `brand.activate()` patches nothing. It sets matplotlib's rcParams, with a function in `figure.hooks` that matplotlib calls for each new pyplot figure. `brand.deactivate()` restores them.
 - `brand.pyplot()` sets the rcParams too, so its colours and fonts also reach plots made with `matplotlib.pyplot`.
 - A `Figure()` made without pyplot needs `brand.apply(fig)`.
+- `ax.set_title` is always the title of that axes, also in pandas and seaborn, which call it for `df.plot(title="...")` and for the titles of facets. Only the `plt.title` of `brand.pyplot()` is the title of the figure.
 - With the pyplots of two brands in one program, the rcParams are those of the brand whose `plt` made the last figure.
 - The axes of `mpl_toolkits.axes_grid1.ImageGrid` place themselves, so they do not make room for the header and the footer.
 - `brand.scaled(1.5)` is the same brand with larger fonts, distances, lines and markers, e.g. for slides. The figure size stays, and so does a `table_theme` of your own.
@@ -153,6 +154,7 @@ fig.legend()  # goes into its row
 - What a figure does not have takes no room, except a column with a width.
 - A legend gets as many columns as fit. A text with `wrap=True` breaks into lines before it reaches its neighbour. If an item still has too little room, a warning names it.
 - `margin` can also be `(left, bottom, right, top)`, and `pad` `(header, footer)`. `Row` and `Line` take a `gap` of their own.
+- `Brand(within="axes")` starts and ends these rows with the axes, and not at the margins of the figure.
 
 To draw something else, use the place of the header, or of one item, as the transform. There, (0, 0) is the lower left corner and (1, 1) the upper right one. A drawing takes no room of its own, and it follows the header:
 
@@ -163,6 +165,39 @@ band = Rectangle((0, 0), 1, 1, transform=fig.header.transform, color="#e8f1ec")
 fig.add_artist(band).set_zorder(-1)  # behind the texts
 badge = fig.header["date"].transform
 ```
+
+## Beside the axes, and around each axes
+
+`body` puts items beside the axes, and `panel` puts rows around each single axes. In both, `"axes"` is the place of the axes:
+
+```python
+brand = mbp.Brand(
+    ...,
+    body=mfk.Row([mfk.Col(["title", "subtitle"], width=3), "axes"]),
+    panel=[mfk.Text("title", color="black"), "axes", "legend"],
+    spacing={"panel_pad": 4},  # between an axes and its rows, in points
+    wrap=True,
+    rc={"figure.constrained_layout.use": True},  # makes room for the panels
+)
+
+plt = brand.pyplot()
+fig, (left, right) = plt.subplots(1, 2, sharey=True)
+left.plot([1, 2, 4], label="Sales")
+right.plot([1, 3, 3], label="Sales")
+plt.title("Sales grew most in the north")  # the figure
+plt.subtitle("In CHF million")
+left.set_title("North")  # one axes
+right.set_title("South")
+left.legend()
+```
+
+![Two line charts with a title each, and the title of the figure in a column at their left](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/body_and_panels.png)
+
+- Without a `panel`, `ax.set_title` and `ax.legend` are those of matplotlib. With it, they go into their rows. With a place of your own, e.g. `loc="left"`, they are placed as in matplotlib; pandas does so for its legends.
+- `ax.set_text("subtitle", "...")` fills further rows of a panel. The texts of a panel have the look of the notes, and `mfk.Text` changes it.
+- `brand.apply(fig)` leaves titles and legends that are there already in their places.
+
+`mfk.Image`, `mfk.Space` and coloured rows and columns also go into these lists; see the [gallery of mplfigurekit](https://saemeon.github.io/mplfigurekit/auto_examples/index.html).
 
 ## Tables
 

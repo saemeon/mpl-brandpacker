@@ -109,6 +109,9 @@ def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
                 mfk.Line(1, length=80, gap=5),
                 "legend",
             ],
+            body=mfk.Row([mfk.Col(["side", mfk.Space()], width=2), "axes"]),
+            panel=["title", "axes", "legend"],
+            spacing={"panel_pad": 5},
             align_axes=True,
             rc={"figure.constrained_layout.use": True, "lines.linewidth": 2},
         ).scaled(scale)
@@ -125,6 +128,8 @@ def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
             # matplotlib rounds the number of ticks, which can differ by one
             ax.set(xlabel="x", ylabel="y", title="axes title", yticks=[0, 5, 10])
             fig.legend()
+            ax.legend()
+        fig.set_text("side", "Side")
         fig.set_title("Title")
         fig.set_subtitle("Subtitle")
         fig.set_text("date", "June")
@@ -289,6 +294,53 @@ def test_activate_keeps_the_title_of_the_axes(brand):
     assert [text.get_color() for text in fig.texts] == ["#222222"]
     fig.canvas.draw()
     assert fig.texts[0].get_position()[0] < 0.1  # where the brand puts it
+
+
+@pytest.fixture
+def panel_brand():
+    brand = mbp.Brand(**VALUES, panel=["title", "axes", "legend"])
+    yield brand
+    brand.deactivate()
+
+
+def get_titles(fig):
+    """Return the title of the figure and those of its axes, in their panels."""
+    panels = [ax.get_text("title") for ax in fig.axes]
+    return fig.get_text("title"), panels
+
+
+def test_plt_title_of_the_brand_is_that_of_the_figure_also_with_panels(panel_brand):
+    plt = panel_brand.pyplot()
+    fig, axs = plt.subplots(1, 2)
+    plt.title("figure")
+    axs[0].set_title("left")
+    axs[1].set_title("right")
+    assert get_titles(fig) == ("figure", ["left", "right"])
+
+
+def test_plt_title_of_matplotlib_is_that_of_the_axes_also_with_panels(panel_brand):
+    panel_brand.activate()
+    fig, _ = mpl_plt.subplots()
+    mpl_plt.title("axes")
+    mpl_plt.suptitle("figure")
+    assert get_titles(fig) == ("figure", ["axes"])
+
+
+def test_titles_of_pandas_go_where_pandas_means_them(panel_brand):
+    panel_brand.activate()
+    df = pd.DataFrame({"a": [1, 2], "b": [2, 1]})
+    assert get_titles(df.plot(title="x").figure) == ("", ["x"])
+    several = df.plot(title="x", subplots=True)[0].figure
+    assert get_titles(several) == ("x", ["", ""])
+    each = df.plot(title=["x", "y"], subplots=True)[0].figure
+    assert get_titles(each) == ("", ["x", "y"])
+
+
+def test_apply_leaves_a_title_that_is_there_in_its_place(panel_brand):
+    fig, ax = mpl_plt.subplots()
+    ax.set_title("before")
+    panel_brand.apply(fig)
+    assert (ax.title.get_text(), get_titles(fig)) == ("before", ("", [""]))
 
 
 def test_deactivate_gives_matplotlib_back(brand):

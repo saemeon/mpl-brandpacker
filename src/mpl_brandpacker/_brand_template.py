@@ -44,6 +44,10 @@ brand = mbp.Brand(
     #     mfk.Line(),
     #     "legend",
     # ],
+    # Rows around each axes, filled with `ax.set_title` and `ax.legend`; the layout
+    # makes room for them:
+    # panel=["title", "axes", "legend"],
+    # rc={"figure.constrained_layout.use": True},
 )
 
 

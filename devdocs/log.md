@@ -140,3 +140,14 @@ Goal (owner): brandpacker only packs values and applies them; the kit becomes a 
 
 ## [2026-12-29] done | mplfigurekit 0.1.0 from PyPI
 Released (owner); `mplfigurekit>=0.1` replaces the path source, so this repo can be pushed.
+
+## [2026-12-29] done | `body`, `panel` and `within` of mplfigurekit 0.2
+`Brand` passes them on, and `spacing` has `panel_pad`; `Row`, `Image`, `Frame` and the rest stay in `mfk`. Without the new values, 27 pictures are the same as with mplfigurekit 0.1.0: the chart and the table of a new brand file, 24 with panels in three layouts, a logo, wrapping and `scale`, and one of pandas.
+- `mplfigurekit>=0.2` is not on PyPI yet, so `uv.lock` still has 0.1.0. Until then: `uv run --frozen --with-editable ~/Git/mplfigurekit ...`. After the release: `uv lock --upgrade-package mplfigurekit`.
+
+## [2026-12-29] decision | What the titles mean
+`plt.title` of `brand.pyplot()` is the title of the figure (owner). `ax.set_title` is the title of that axes, with and without a `panel`. So a figure with panels has both.
+- `run`, `autoload` and `activate()`: `plt.title` is that of matplotlib, which calls `ax.set_title`; so it is the title of the axes, and `plt.suptitle` that of the figure. The two cannot be told apart without a patch of pyplot, and pandas and seaborn need the meaning of matplotlib.
+- pandas: `df.plot(title="x")` is the title of the axes, with `subplots=True` that of the figure, and a list gives one for each axes. pandas gives its legends a `loc`, so they stay inside the axes.
+- seaborn: titles of facets go into the panels. The legend of `lineplot` goes into the panel, that of `relplot` stays beside the axes.
+- `apply(fig)`: titles and legends that are there already keep their places.

@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 
 _MM_PER_INCH = 25.4
 _FONT_SIZES = {"title": 13.0, "subtitle": 10.0, "body": 9.0, "note": 8.0}
-_SPACING = ("margin", "gap", "column_gap", "pad")
+_SPACING = ("margin", "gap", "column_gap", "pad", "panel_pad")
 # The rcParams that are sizes, for `Brand.scale`.
 _SIZES = (
     "font.size",
@@ -248,9 +248,19 @@ class Brand:
         Rows from top to bottom, as for `mplfigurekit.Theme`, e.g.
         ``[mfk.Text("title", weight="normal"), mfk.Row(["subtitle", "date"])]``. If
         None, title and subtitle, and footnote and source, with the logo at their right.
+    body : item
+        The axes with what is beside them, as for `mplfigurekit.Theme`, e.g.
+        ``mfk.Row([mfk.Col(["title", "subtitle"], width=3), "axes"])``.
+    panel : list, optional
+        Rows around each single axes, as for `mplfigurekit.Theme`, e.g.
+        ``["title", "axes", "legend"]``: ``ax.set_title`` and ``ax.legend`` fill them.
+        If None, an axes has the title and the legend of matplotlib.
+    within : {"figure", "axes", "labels"}
+        What the rows of the header and the footer are between: the margins of the
+        figure, the edges of the axes, or those of the axes with their labels.
     spacing : mapping
-        Distances in points for ``"margin"``, ``"gap"``, ``"column_gap"`` and
-        ``"pad"``, as for `mplfigurekit.Theme`.
+        Distances in points for ``"margin"``, ``"gap"``, ``"column_gap"``, ``"pad"``
+        and ``"panel_pad"``, as for `mplfigurekit.Theme`.
     align_axes : bool
         If True, the axes keep the side margins of the header too. It needs the
         constrained or the tight layout.
@@ -287,6 +297,9 @@ class Brand:
     source: str = "Source: {}"
     header: Sequence[Any] | None = None
     footer: Sequence[Any] | None = None
+    body: Any = "axes"
+    panel: Sequence[Any] | None = None
+    within: Literal["figure", "axes", "labels"] = "figure"
     spacing: Mapping[str, Any] = dataclasses.field(default_factory=dict)
     align_axes: bool = False
     wrap: bool = False
@@ -375,7 +388,7 @@ class Brand:
 
     @functools.cached_property
     def theme(self) -> mfk.Theme:
-        """The look of the header and the footer."""
+        """The look of the figure around its axes."""
         theme = mfk.Theme(
             title=self._look("title"),
             subtitle=self._look("subtitle"),
@@ -384,6 +397,9 @@ class Brand:
             text=self._look("note"),
             header=self.header,
             footer=self.footer,
+            body=self.body,
+            panel=self.panel,
+            within=self.within,
             **cast("Any", self.spacing),
             align_axes=self.align_axes,
             source_format=self.source,
@@ -421,8 +437,8 @@ class Brand:
         """Brand every figure that matplotlib.pyplot makes from now on.
 
         So plots of pandas, seaborn and other tools, and of code that knows nothing of
-        the brand, get its design. ``plt.title`` stays the title of the axes;
-        ``plt.suptitle`` is the title of the figure.
+        the brand, get its design. ``plt.title`` stays the title of the axes, as
+        ``ax.set_title``; ``plt.suptitle`` is the title of the figure.
         """
         _activation.activate(self)
 
