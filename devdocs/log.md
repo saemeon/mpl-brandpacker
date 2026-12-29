@@ -21,3 +21,6 @@ Toolkit item "Tooling baseline".
 - Regression test `tests/test_importlib_util.py` (static: every module that uses `importlib.util` imports it): failed before the fix, passes after. A subprocess import test does not fail on Python 3.13 or 3.15, because matplotlib loads `importlib.util` before the line runs.
 - Tests in a copy: 91 passed (90 before, plus the new one).
 
+
+## [2026-12-29] decision | Branded tables through mpltablekit
+Owner: add a table design to the brand packages. `configure(table_theme=)` takes an `mpltablekit.Theme`, a name, or a function that returns a theme (called per table, so `FontSizes.scaled()` works). `plt.table` draws a DataFrame with it; any other call, and a brand without a theme, stays with matplotlib. mpltablekit is imported only when a table is drawn.

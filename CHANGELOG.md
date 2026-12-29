@@ -8,6 +8,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `configure(table_theme=...)`: `plt.table(df)` draws a pandas DataFrame as a
+  branded table with mpltablekit. The brand template has a `tables.py` with an
+  example theme.
+
 ### Changed
 
 ### Fixed
+
+- The demo of the brand template ran into an error at its first chart.

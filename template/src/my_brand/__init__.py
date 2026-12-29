@@ -23,6 +23,7 @@ from my_brand.axes import MyAxes, make_ax, set_style
 from my_brand.colors import Colors
 from my_brand.figure import MyFigure, make_fig
 from my_brand.sizes import FontSizes, Sizes
+from my_brand.tables import table_theme
 
 __all__ = [
     "Colors",
@@ -33,6 +34,7 @@ __all__ = [
     "make_ax",
     "make_fig",
     "set_style",
+    "table_theme",
 ]
 
 mpl_brandpacker.configure(
@@ -40,4 +42,5 @@ mpl_brandpacker.configure(
     axes_cls=MyAxes,
     style_fn=set_style,
     stylesheet=Path(__file__).parent,
+    table_theme=table_theme,
 )

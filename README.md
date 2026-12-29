@@ -25,13 +25,15 @@ pip install mpl-brandpacker
 # my_brand/colors.py
 import mpl_brandpacker as mbp
 
+
 class Colors(mbp.ColorsBase):
     primary = "#1a5276"
     accent = "#e67e22"
     dark = "#2c3e50"
-    muted = "slategray"       # named colors work too
-    cycle_0 = "C0"            # matplotlib cycle colors
-    highlight = "coral"       # CSS named colors
+    muted = "slategray"  # named colors work too
+    cycle_0 = "C0"  # matplotlib cycle colors
+    highlight = "coral"  # CSS named colors
+
 
 Colors.plot()  # → swatch grid for documentation
 ```
@@ -42,9 +44,11 @@ Colors.plot()  # → swatch grid for documentation
 # my_brand/sizes.py
 from mpl_brandpacker.sizes import MM_TO_INCH
 
+
 class Sizes(mbp.FigsizesBase):
     half = (88 * MM_TO_INCH, 76 * MM_TO_INCH)
     full = (181 * MM_TO_INCH, 76 * MM_TO_INCH)
+
 
 class FontSizes(mbp.SizesBase):
     title = 10
@@ -60,6 +64,7 @@ class FontSizes(mbp.SizesBase):
 # my_brand/figure.py
 from mpl_brandpacker import BrandFigure, brand_method
 
+
 class MyFigure(BrandFigure):
     @brand_method
     def set_title(self, title, **kw):
@@ -67,8 +72,15 @@ class MyFigure(BrandFigure):
 
     @brand_method
     def set_sources(self, sources, **kw):
-        self.text(0.02, 0.02, f"Source: {sources}", fontsize=6.5,
-                  color="#888", transform=self.transFigure, **kw)
+        self.text(
+            0.02,
+            0.02,
+            f"Source: {sources}",
+            fontsize=6.5,
+            color="#888",
+            transform=self.transFigure,
+            **kw,
+        )
 
     @brand_method(overwrite="savefig")
     def _branded_save(self, *args, **kw):
@@ -88,6 +100,7 @@ Use `@brand_method(overwrite="name")` to override a built-in method while keepin
 # my_brand/axes.py
 from mpl_brandpacker import BrandAxes, brand_method
 
+
 class MyAxes(BrandAxes):
     @brand_method
     def set_xlabel(self, label, **kw):
@@ -96,6 +109,7 @@ class MyAxes(BrandAxes):
     @brand_method
     def set_ylabel(self, label, **kw):
         self.mpl.set_ylabel(label, fontsize=8, rotation="horizontal", **kw)
+
 
 def set_style(ax, **kw):
     ax.grid(True, alpha=0.2)
@@ -115,7 +129,7 @@ mbp.configure(
     axes_cls=MyAxes,
     style_fn=set_style,
     stylesheet=Path(__file__).parent,  # dir with .mplstyle + data/fonts/
-    pandas=True,                        # also hook df.plot()
+    pandas=True,  # also hook df.plot()
 )
 ```
 
@@ -126,11 +140,22 @@ mbp.configure(
 from mpl_brandpacker.pyplot import *  # noqa
 from mpl_brandpacker.pyplot import gcf
 
+
 # pyplot-level shortcuts for brand methods (like plt.title in matplotlib)
-def title(title, **kw):     gcf().set_title(title, **kw)
-def subtitle(sub, **kw):    gcf().set_subtitle(sub, **kw)
-def sources(src, **kw):     gcf().set_sources(src, **kw)
-def footnote(note, **kw):   gcf().set_footnote(note, **kw)
+def title(title, **kw):
+    gcf().set_title(title, **kw)
+
+
+def subtitle(sub, **kw):
+    gcf().set_subtitle(sub, **kw)
+
+
+def sources(src, **kw):
+    gcf().set_sources(src, **kw)
+
+
+def footnote(note, **kw):
+    gcf().set_footnote(note, **kw)
 ```
 
 For IDE autocompletion of brand methods on `fig` and `ax`, add a `pyplot.pyi` stub file — see the [template](https://github.com/saemeon/mpl-brandpacker/tree/main/template) for a complete example.
@@ -152,11 +177,38 @@ plt.show()
 Everything is branded. Original matplotlib methods are accessible via `.mpl`:
 
 ```python
-fig.mpl.legend()       # original Figure.legend
-ax.mpl.set_xlabel()    # original Axes.set_xlabel
+fig.mpl.legend()  # original Figure.legend
+ax.mpl.set_xlabel()  # original Axes.set_xlabel
 ```
 
-### 5. Reset (notebooks)
+### 5. Tables
+
+With a `table_theme`, `plt.table(df)` draws a pandas DataFrame as a branded table, with [mpltablekit](https://github.com/saemeon/mpltablekit) (`pip install "mpltablekit>=0.4"`):
+
+```python
+import mpltablekit as mtk
+
+
+def style_table(t):
+    t.header[:].set(facecolor=Colors.primary, color="white", fontweight="bold")
+
+
+def table_theme():
+    return mtk.Theme(fontsize=FontSizes.body, align_by_type=True, style=style_table)
+
+
+mbp.configure(..., table_theme=table_theme)
+```
+
+```python
+fig, ax = plt.subplots()
+t = plt.table(df)
+t.rows[["Total"]].bold()
+```
+
+Give a `Theme`, or a function that returns one: the function sees the font sizes inside `FontSizes.scaled()`. Any other call of `plt.table` stays matplotlib's.
+
+### 6. Reset (notebooks)
 
 When iterating on your brand in a notebook, use `reset()` to start fresh:
 
@@ -188,6 +240,7 @@ mbp.configure(figure_cls=..., ...)   # re-configure
 | `mpl_brandpacker.pyplot` | Branded drop-in for `matplotlib.pyplot` |
 | `mpl_brandpacker.pandas` | `use_for_pandas()` for `df.plot()` |
 | `mpl_brandpacker.patcher` | `brand_method`, `patch_method()`, `MethodProxy` |
+| `mpl_brandpacker.tables` | `draw_table()`: a DataFrame in the brand's table theme |
 | `mpl_brandpacker.style` | `register_stylesheet()` |
 | `mpl_brandpacker.sizes` | `MM_TO_INCH`, `POINTS_TO_INCH` |
 | `mpl_brandpacker.utils` | `get_text_bbox()`, `separate_kwargs()` |
@@ -200,17 +253,20 @@ mbp.configure(figure_cls=..., ...)   # re-configure
 - `gcf()` → patches the current figure
 - `gca()` → patches the current axes
 
+With a `table_theme`, `table(df)` also draws a DataFrame as a branded table.
+
 All other pyplot functions (`subplots`, `show`, `savefig`, etc.) work unchanged because they internally call `figure()` or `gcf()`.
 
 ### `@brand_method` decorator
 
 ```python
-@brand_method                         # patches fig.set_title
+@brand_method  # patches fig.set_title
 def set_title(self, title): ...
 
-@brand_method(overwrite="savefig")    # patches fig.savefig with this method
-def _branded_save(self, *a, **kw):    # underscore name → invisible to Pylance
-    self.mpl.savefig(*a, dpi=300)     # .mpl accesses the original
+
+@brand_method(overwrite="savefig")  # patches fig.savefig with this method
+def _branded_save(self, *a, **kw):  # underscore name → invisible to Pylance
+    self.mpl.savefig(*a, dpi=300)  # .mpl accesses the original
 ```
 
 The `overwrite` parameter lets you override built-in matplotlib methods while keeping Pylance's autocompletion on the original signature.

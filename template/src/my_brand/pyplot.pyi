@@ -4,7 +4,10 @@ from collections.abc import Sequence
 from typing import Any, Literal, overload
 
 import numpy as np
+import pandas as pd
+from matplotlib.axes import Axes
 from matplotlib.pyplot import *  # noqa: F403
+from mpltablekit import Table
 
 from my_brand.axes import MyAxes
 from my_brand.figure import MyFigure
@@ -66,3 +69,7 @@ def title(title: str, **kwargs: Any) -> None: ...
 def subtitle(subtitle: str, **kwargs: Any) -> None: ...
 def sources(sources: str, **kwargs: Any) -> None: ...
 def footnote(footnote: str, **kwargs: Any) -> None: ...
+
+# -- branded tables ---------------------------------------------------------
+
+def table(data: pd.DataFrame, ax: Axes | None = ..., **kwargs: Any) -> Table: ...

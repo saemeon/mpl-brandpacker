@@ -7,11 +7,12 @@ Run::
 
 import my_brand.pyplot as plt
 import numpy as np
+import pandas as pd
 from my_brand import Colors, Sizes
 
 # --- Simple line chart ---
 
-fig, ax = plt.subplots(2, 2, figsize=Sizes.full)
+fig, ax = plt.subplots(figsize=Sizes.full)
 
 x = np.linspace(0, 4 * np.pi, 200)
 ax.plot(x, np.sin(x), color=Colors.primary, label="sin(x)")
@@ -66,4 +67,22 @@ fig.set_sources("Simulated data")
 
 plt.savefig("demo_multi.png", dpi=150, bbox_inches="tight")
 print("Saved demo_multi.png")
+plt.close()
+
+# --- Table (needs mpltablekit) ---
+
+sales = pd.DataFrame(
+    {"Q1": [12.5, 9.1, 21.6], "Q2": [14.0, 8.7, 22.7], "Change": [0.12, -0.04, 0.05]},
+    index=pd.Index(["North", "South", "Total"], name="Region"),
+)
+
+fig, ax = plt.subplots(figsize=Sizes.half)
+t = plt.table(sales, formats={"Change": "{:+.0%}"})
+t.rows[["Total"]].bold()
+
+plt.title("Sales by Region")
+plt.sources("Internal data")
+
+plt.savefig("demo_table.png", dpi=150, bbox_inches="tight")
+print("Saved demo_table.png")
 plt.close()

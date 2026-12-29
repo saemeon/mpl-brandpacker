@@ -7,6 +7,9 @@ auto-patch every new Figure and Axes through the hooks set via
 call ``figure()`` or ``gcf()`` — which are patched — so the brand hooks
 propagate automatically through the entire pyplot API.
 
+If the brand has a ``table_theme``, ``table(df)`` draws a pandas DataFrame as a
+branded table (see `mpl_brandpacker.tables`).
+
 Usage::
 
     import mpl_brandpacker
@@ -42,6 +45,7 @@ from typing import TYPE_CHECKING
 import matplotlib.pyplot
 from matplotlib.pyplot import *  # noqa
 
+from mpl_brandpacker import tables
 from mpl_brandpacker._config import get_make_ax, get_make_fig, is_configured
 
 if TYPE_CHECKING:
@@ -93,6 +97,12 @@ def _patched_figure(*args: Any, **kwargs: Any) -> Figure:
 
 
 _bp_matplotlib.pyplot.figure = _patched_figure  # type: ignore[attr-defined]
+
+
+_bp_matplotlib.pyplot.table = tables.brand_table(  # type: ignore[attr-defined]
+    matplotlib.pyplot.table,  # type: ignore[attr-defined]  # ty:ignore[possibly-missing-submodule]
+    _patched_gca,
+)
 
 
 # Import all objects from _bp_matplotlib.pyplot AFTER the overrides

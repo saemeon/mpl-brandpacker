@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
+    from mpltablekit import Theme  # ty:ignore[unresolved-import]
 
 # ---------------------------------------------------------------------------
 # Global state
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
 _make_fig: Callable | None = None
 _make_ax: Callable | None = None
 _style_fn: Callable | None = None
+_table_theme: Theme | str | Callable[[], Theme] | None = None
 
 
 def configure(
@@ -41,6 +43,7 @@ def configure(
     *,
     make_fig: Callable | None = None,
     make_ax: Callable | None = None,
+    table_theme: Theme | str | Callable[[], Theme] | None = None,
 ) -> None:
     """Configure mpl-brandpacker with your brand.
 
@@ -69,8 +72,13 @@ def configure(
         Advanced: explicit ``(fig) -> fig`` function instead of ``figure_cls``.
     make_ax :
         Advanced: explicit ``(ax, **kw) -> ax`` function instead of ``axes_cls``.
+    table_theme :
+        Look of ``plt.table(df)``: an ``mpltablekit.Theme``, the name of a
+        registered one, or a function without arguments that returns a theme.
+        The function is called for each table, so it sees scaled font sizes.
+        Needs the mpltablekit package. If None, ``plt.table`` is matplotlib's.
     """
-    global _make_fig, _make_ax, _style_fn
+    global _make_fig, _make_ax, _style_fn, _table_theme
 
     # --- Warn on double-configure ---
     if is_configured():
@@ -122,6 +130,7 @@ def configure(
         _make_ax = _passthrough_ax
 
     _style_fn = style_fn or _make_ax
+    _table_theme = table_theme
 
     # --- Build make_fig (passes make_ax for axes auto-patching) ---
     if make_fig is not None:
@@ -183,6 +192,13 @@ def get_style_fn() -> Callable:
     return _style_fn
 
 
+def get_table_theme() -> Theme | str | None:
+    """Return the table theme, or None if the brand has none."""
+    if callable(_table_theme):
+        return _table_theme()  # ty:ignore[call-top-callable]
+    return _table_theme
+
+
 def is_configured() -> bool:
     """Return True if configure() has been called."""
     return _make_fig is not None and _make_ax is not None
@@ -195,10 +211,11 @@ def reset() -> None:
     ``df.plot()`` patch if it was applied. After calling this, you can
     call :func:`configure` again with different settings.
     """
-    global _make_fig, _make_ax, _style_fn
+    global _make_fig, _make_ax, _style_fn, _table_theme
     _make_fig = None
     _make_ax = None
     _style_fn = None
+    _table_theme = None
 
     # Revert pandas patch if it was applied
     try:
