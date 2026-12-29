@@ -86,7 +86,6 @@ ignore = ["E203", "E501", "ANN401", "D100", "D104", "D107"]
 [tool.ruff.lint.per-file-ignores]
 # Annotations and docstrings are for what others import, not for tests.
 "tests/**" = ["ANN", "D"]
-"examples/**" = ["ANN", "D"]
 
 [tool.ruff.lint.pydocstyle]
 # numpy, as mkdocstrings is told to read them.

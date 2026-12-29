@@ -286,4 +286,4 @@ Generates a complete brand package from the built-in template with colors, sizes
 
 ## Template
 
-See [template/](template/) for a complete working example.
+See [src/mpl_brandpacker/_template/](https://github.com/saemeon/mpl-brandpacker/tree/main/src/mpl_brandpacker/_template) for a complete working example.

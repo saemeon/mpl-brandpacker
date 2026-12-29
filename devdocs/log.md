@@ -36,3 +36,9 @@ Changelog dated. 0.1.0 instead of 0.0.3, since branded tables are a new feature.
 
 ## [2026-12-29] done | 0.1.0 released
 Owner pushed `7f61552` and published the GitHub release `v0.1.0`. Checks, Test, Docs and the publish run passed. From PyPI, `mpl-brandpacker[table]` draws a branded table on Python 3.11 and 3.14, and a new brand runs the template demo on 3.13.
+
+## [2026-12-29] done | Clean-ups after 0.1.0
+- One brand template: the top-level `template/` is gone; README links to `src/mpl_brandpacker/_template/`, the copy that `create_brand` uses.
+- `examples/` is gone. `examples/demo.py` only showed `examples/my_brand_example`, and both failed at the import of `my_brand_example_example`. The template has its own demo.
+- `create_brand` renames `my_brand` in `pyplot.pyi`. `tests/test_create_brand.py` failed before the fix.
+- `mkdocs build --strict` passes: `mkdocs.yml` no longer names a favicon and a stylesheet that do not exist, and two docstring examples are numpydoc sections.

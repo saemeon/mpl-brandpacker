@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `create_brand` puts the name of the new brand in its type stub `pyplot.pyi`
+  too. Before, the stub imported `my_brand`, so an editor could not resolve it.
+
 ## [0.1.0] - 2026-12-29
 
 Branded tables: a brand can give its tables a look, as it does for its charts.

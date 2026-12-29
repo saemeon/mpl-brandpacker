@@ -90,7 +90,7 @@ def create_brand(
         if not path.is_file():
             continue
         if (
-            path.suffix not in (".py", ".toml", ".md", ".mplstyle", "")
+            path.suffix not in (".py", ".pyi", ".toml", ".md", ".mplstyle", "")
             and path.name != "LICENSE"
         ):
             continue

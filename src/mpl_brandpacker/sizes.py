@@ -226,13 +226,12 @@ class SizesBase(metaclass=_SizesMeta):
         factor_or_name :
             A scaling factor (e.g. ``2.0``) or a name from ``_scalers``.
 
-        Example::
-
-            with FontSizes.scaled("presentation"):
-                # title/subtitle/body scaled, footer unchanged
-
-            with FontSizes.scaled(0.5):
-                # all sizes halved
+        Examples
+        --------
+        >>> with FontSizes.scaled("presentation"):
+        ...     ...  # title/subtitle/body scaled, footer unchanged
+        >>> with FontSizes.scaled(0.5):
+        ...     ...  # all sizes halved
         """
         if isinstance(factor_or_name, int | float):
             scaler = float(factor_or_name)

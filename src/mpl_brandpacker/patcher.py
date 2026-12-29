@@ -38,17 +38,17 @@ def brand_method(
         underscore-prefixed (invisible to Pylance on the brand class,
         so IDE users still see the original docstring).
 
-    Examples::
-
-        class MyFigure(BrandFigure):
-            @brand_method
-            def set_title(self, title, **kw):
-                self.mpl.suptitle(title, fontsize=10)
-
-            @brand_method(overwrite="savefig")
-            def _branded_savefig(self, *args, **kw):
-                # custom save logic — Pylance still shows Figure.savefig docs
-                self.mpl.savefig(*args, dpi=300, **kw)
+    Examples
+    --------
+    >>> class MyFigure(BrandFigure):
+    ...     @brand_method
+    ...     def set_title(self, title, **kw):
+    ...         self.mpl.suptitle(title, fontsize=10)
+    ...
+    ...     @brand_method(overwrite="savefig")
+    ...     def _branded_savefig(self, *args, **kw):
+    ...         # custom save logic — Pylance still shows Figure.savefig docs
+    ...         self.mpl.savefig(*args, dpi=300, **kw)
     """
 
     def _decorator(fn: Callable) -> Callable:
