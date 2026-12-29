@@ -20,7 +20,7 @@
         
       
       
-      <link rel="icon" href="assets/favicon.ico">
+      <link rel="icon" href="assets/images/favicon.png">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
     
     
@@ -52,8 +52,6 @@
     
     
       <link rel="stylesheet" href="assets/_mkdocstrings.css">
-    
-      <link rel="stylesheet" href="assets/extra.css">
     
     <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -1433,28 +1431,21 @@ so IDE users still see the original docstring).</p>
               </p>
             </td>
           </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>Examples</code>
-            </td>
-            <td class="doc-param-details">
-              <div class="doc-md-description">
-                <p>class MyFigure(BrandFigure):
-    @brand_method
-    def set_title(self, title, **kw):
-        self.mpl.suptitle(title, fontsize=10)</p>
-<div class="highlight"><pre><span></span><code>@brand_method(overwrite=&quot;savefig&quot;)
-def _branded_savefig(self, *args, **kw):
-    # custom save logic — Pylance still shows Figure.savefig docs
-    self.mpl.savefig(*args, dpi=300, **kw)
-</code></pre></div>
-              </div>
-              <p>
-              </p>
-            </td>
-          </tr>
       </tbody>
     </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="k">class</span><span class="w"> </span><span class="nc">MyFigure</span><span class="p">(</span><span class="n">BrandFigure</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="nd">@brand_method</span>
+<span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">set_title</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span>
+<span class="gp">... </span>        <span class="bp">self</span><span class="o">.</span><span class="n">mpl</span><span class="o">.</span><span class="n">suptitle</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="gp">...</span>
+<span class="gp">... </span>    <span class="nd">@brand_method</span><span class="p">(</span><span class="n">overwrite</span><span class="o">=</span><span class="s2">&quot;savefig&quot;</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="k">def</span><span class="w"> </span><span class="nf">_branded_savefig</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span>
+<span class="gp">... </span>        <span class="c1"># custom save logic — Pylance still shows Figure.savefig docs</span>
+<span class="gp">... </span>        <span class="bp">self</span><span class="o">.</span><span class="n">mpl</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+</code></pre></div>
 
 
     </div>
@@ -2067,23 +2058,16 @@ with FontSizes.scaled(1.5):
               </p>
             </td>
           </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>Example</code>
-            </td>
-            <td class="doc-param-details">
-              <div class="doc-md-description">
-                <p>with FontSizes.scaled("presentation"):
-    # title/subtitle/body scaled, footer unchanged</p>
-<p>with FontSizes.scaled(0.5):
-    # all sizes halved</p>
-              </div>
-              <p>
-              </p>
-            </td>
-          </tr>
       </tbody>
     </table>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">FontSizes</span><span class="o">.</span><span class="n">scaled</span><span class="p">(</span><span class="s2">&quot;presentation&quot;</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="o">...</span>  <span class="c1"># title/subtitle/body scaled, footer unchanged</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">FontSizes</span><span class="o">.</span><span class="n">scaled</span><span class="p">(</span><span class="mf">0.5</span><span class="p">):</span>
+<span class="gp">... </span>    <span class="o">...</span>  <span class="c1"># all sizes halved</span>
+</code></pre></div>
 
 
     </div>
