@@ -8,6 +8,7 @@ Package a brand design into a matplotlib.pyplot drop-in.
 - [ ] [Install extra for tables](#install-extra-for-tables)
 ## Review
 ## Ideas
+- `examples/my_brand_example` is an older copy of the template and does not run: its `pyplot.py` imports `my_brand_example_example`. Remove it, or generate it from the template (2026-12-29).
 - `create_brand` does not rename `my_brand` in `pyplot.pyi` (`.pyi` is not in its list of file types), so the stub of a new brand imports a package that does not exist (2026-12-29).
 
 ## Topics
@@ -19,7 +20,7 @@ done when: only `src/mpl_brandpacker/_template/` exists, README points to it, an
 
 #### Strict docs build
 done when: `uv run mkdocs build --strict` passes
-- `mkdocs.yml:29` and `:95` name `assets/favicon.ico` and `assets/extra.css`; `docs/assets/` does not exist. Add the assets or drop the two references.
+- `mkdocs.yml:29` and `:95` name `assets/favicon.ico` and `assets/extra.css`; neither file exists. Add the assets or drop the two references.
 
 #### Install extra for tables
 done when: `pip install "mpl-brandpacker[table]"` installs mpltablekit, and CI runs `tests/mpl_brandpacker/test_tables.py` without skips

@@ -206,6 +206,10 @@ t = plt.table(df)
 t.rows[["Total"]].bold()
 ```
 
+The brand template has such a theme in `tables.py`. Its `examples/demo.py` draws this table:
+
+![A table with the colours, title and source line of the example brand](https://raw.githubusercontent.com/saemeon/mpl-brandpacker/main/docs/assets/branded_table.png)
+
 Give a `Theme`, or a function that returns one: the function sees the font sizes inside `FontSizes.scaled()`. Any other call of `plt.table` stays matplotlib's.
 
 ### 6. Reset (notebooks)
