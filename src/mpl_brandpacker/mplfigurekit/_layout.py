@@ -17,14 +17,16 @@ from matplotlib.layout_engine import (
 from matplotlib.legend import Legend
 from matplotlib.transforms import Affine2D, Bbox, TransformedBbox
 
-from . import _adopt
+from . import _adopt, _artists
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from matplotlib.axes import Axes
     from matplotlib.backend_bases import RendererBase
     from matplotlib.figure import Figure, SubFigure
-    from matplotlib.text import Text
 
+    from ._artists import Logo, Text
     from ._theme import Theme
 
 # Attribute of an axes, a subfigure or a layout engine: its box before the kit moved
@@ -33,18 +35,22 @@ _BOXES = "_mfk_boxes"
 # Attribute of a figure: transform from the room between header and footer to the figure.
 _TO_ROOM = "_mfk_to_room"
 _FULL = Bbox.unit()
+_SAME = 1e-9
 
 
 def update(
     fig: Figure,
     header: list[Text],
     footer: list[Text],
+    logo: Logo | None,
     theme: Theme,
     renderer: RendererBase,
 ) -> None:
     """Place *header* and *footer*, both from top to bottom, and fit the axes."""
-    top = _place_texts(fig, header, theme, renderer, at_top=True)
-    bottom = _place_texts(fig, footer, theme, renderer, at_top=False)
+    logo_above = logo is not None and logo.theme.logo_corner == "upper right"
+    above, below = (logo, None) if logo_above else (None, logo)
+    top = _place_texts(fig, header, above, theme, renderer, at_top=True)
+    bottom = _place_texts(fig, footer, below, theme, renderer, at_top=False)
     if top + bottom >= 1:
         warnings.warn(
             "The header and the footer leave no room for the axes. Make the figure "
@@ -68,25 +74,57 @@ def update(
     _fit_figure_artists(fig, [*header, *footer], room)
 
 
+def remember_engine(fig: Figure) -> None:
+    """Remember where a layout engine of matplotlib has put the axes.
+
+    To save a file, matplotlib draws once with the engine and once more without it. The
+    second time, `update` must not move what is in the room already.
+    """
+    engine: Any = fig.get_layout_engine()
+    if not isinstance(engine, ConstrainedLayoutEngine | TightLayoutEngine):
+        return
+    original, placed = getattr(engine, _BOXES)
+    for part in _get_parts(fig):
+        box = _get_box(part)
+        y0, y1 = (
+            original.y0 + (y - placed.y0) * original.height / placed.height
+            for y in (box.y0, box.y1)
+        )
+        # `original` is what the engine may use of the room, e.g. through `rect`
+        _remember(part, Bbox([[box.x0, y0], [box.x1, y1]]), box)
+
+
 def _place_texts(
     fig: Figure,
     texts: list[Text],
+    logo: Logo | None,
     theme: Theme,
     renderer: RendererBase,
     at_top: bool,
 ) -> float:
-    """Stack *texts* at an edge; return the height that they take of the figure."""
-    if not texts:
+    """Stack *texts* at an edge, beside *logo*.
+
+    Return the height that they take of the figure.
+    """
+    if not texts and logo is None:
         return 0
-    width, height = (72 * inches for inches in fig.get_size_inches())
     points = 72 / fig.dpi
+    whole = _artists.whole_figure(fig)
+    width, height = whole.width * points, whole.height * points
+    line_width = width - 2 * theme.margin
+    if logo is not None:
+        line_width -= logo.width + theme.pad
     used = theme.margin
     for text in texts if at_top else reversed(texts):
         y = 1 - used / height if at_top else used / height
         text.set_position((theme.margin / width, y))
         text.set_verticalalignment("top" if at_top else "bottom")
+        text.line_width = max(line_width, 0)
         used += text.get_window_extent(renderer).height * points + theme.gap
-    return (used - theme.gap + theme.pad) / height
+    used -= theme.gap if texts else 0
+    if logo is not None:
+        used = max(used, logo.theme.margin + logo.height)
+    return (used + theme.pad) / height
 
 
 def _fit_engine(engine: Any, room: Bbox) -> None:
@@ -94,6 +132,8 @@ def _fit_engine(engine: Any, room: Bbox) -> None:
     # the two engines read `rect` differently
     constrained = isinstance(engine, ConstrainedLayoutEngine)
     rect = engine.get()["rect"]
+    if rect is None:  # from plt.tight_layout()
+        rect = (0, 0, 1, 1)
     now = Bbox.from_bounds(*rect) if constrained else Bbox.from_extents(*rect)
     original = _original(engine, now)
     box = _into(original, room)
@@ -104,9 +144,10 @@ def _fit_engine(engine: Any, room: Bbox) -> None:
 
 def _fit_axes(fig: Figure, room: Bbox, renderer: RendererBase) -> None:
     """Scale the positions of the axes into *room*."""
-    parts = [*(ax for ax in fig.axes if ax.get_figure() is fig), *fig.subfigs]
+    parts = _get_parts(fig)
     # All are read before one is set, since twin axes move together.
-    originals = [_original(part, _get_box(part)) for part in parts]
+    edges = _get_edges(parts)
+    originals = [_original(part, _get_box(part), edges) for part in parts]
     _set_boxes(parts, originals, room)
     if not _differ(room, _FULL):
         return
@@ -172,6 +213,20 @@ def _set_boxes(
         _remember(part, original, _get_box(part))
 
 
+def _get_parts(fig: Figure) -> list[Any]:
+    return [*(ax for ax in fig.axes if ax.get_figure() is fig), *fig.subfigs]
+
+
+def _get_edges(parts: list[Any]) -> list[tuple[float, float]]:
+    """Return where the kit put the lower and upper edges, and where they were."""
+    boxes = [getattr(part, _BOXES) for part in parts if hasattr(part, _BOXES)]
+    return [
+        edge
+        for original, placed in boxes
+        for edge in ((placed.y0, original.y0), (placed.y1, original.y1))
+    ]
+
+
 def _get_box(part: Any) -> Bbox:
     if hasattr(part, "bbox_relative"):  # a subfigure
         return part.bbox_relative.frozen()
@@ -191,14 +246,23 @@ def _set_box(part: Any, box: Bbox) -> None:
     part.set_in_layout(in_layout)
 
 
-def _original(part: Any, now: Bbox) -> Bbox:
+def _original(part: Any, now: Bbox, edges: Sequence[tuple[float, float]] = ()) -> Bbox:
     """Return the box that *part* has without a header and a footer.
 
     A box that is not the one the kit set comes from the user or from matplotlib,
-    e.g. through ``subplots_adjust``. Then it is the new original.
+    e.g. through ``subplots_adjust``. Then it is the new original, except for its edges
+    in *edges*: these were read from an axes that the kit had placed, e.g. to make it
+    narrower or to add a twin.
     """
-    original, placed = getattr(part, _BOXES, (now, now))
-    return now if _differ(placed, now) else original
+    if hasattr(part, _BOXES):
+        original, placed = getattr(part, _BOXES)
+        if not _differ(placed, now):
+            return original
+    y0, y1 = (
+        next((before for after, before in edges if abs(after - y) < _SAME), y)
+        for y in (now.y0, now.y1)
+    )
+    return Bbox([[now.x0, y0], [now.x1, y1]])
 
 
 def _remember(part: Any, original: Bbox, placed: Bbox) -> None:
@@ -212,4 +276,4 @@ def _into(box: Bbox, room: Bbox) -> Bbox:
 
 
 def _differ(a: Bbox, b: Bbox) -> bool:
-    return bool(abs(a.get_points() - b.get_points()).max() > 1e-9)
+    return bool(abs(a.get_points() - b.get_points()).max() > _SAME)

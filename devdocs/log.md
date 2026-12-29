@@ -89,3 +89,14 @@ Classes `Figure` and `Axes`, `Theme`, and `apply()` for existing figures; the pa
 Hard cut (owner): `configure()`, the patcher, the enums, the pandas hook and the package template are gone; the last commit with them is `cb320d0`. `create_brand` now writes one brand file that draws an example chart and table when run. No other repo in `~/Git` imports mpl-brandpacker. This closes the open point on `create_brand` in the entry above.
 - Not carried over: thread-safe font scaling as a context manager (`brand.scaled()` returns a new brand instead), swatch and size plots of the enums, `.mplstyle` files.
 - Open: runner, auto-load, logo, wrapping of a long title.
+
+## [2026-12-29] done | Runner, auto-load, logo, wrapping
+`python -m mpl_brandpacker run --brand acme.py script.py` and `... autoload acme.py` give unchanged code a brand; a `matplotlibrc` replaces the planned start-up file. Wrapping and logo are off by default (owner: opt-in).
+- Checked in notebooks (inline and widget, png and svg) and in windows (macosx, Tk): no more draws than plain matplotlib.
+- Open: `ImageGrid` ignores the header; runner does not reach processes that the script starts.
+
+## [2026-12-29] revisit | Settings of the user win over an active brand
+Before, each new axes got the brand's axis lines, grid, colours and tick size again, also after `sns.set_theme()` or a change of rcParams. That silently ignored what the user set. Now the rcParams decide, as in matplotlib. Cost: a script that calls `sns.set_theme()` loses the fonts and colours of the brand.
+
+## [2026-12-29] finding | Independent review of the new code
+12 defects, 11 fixed with a test each; the open one is `ImageGrid`, now in the README. The worst: saved files with a layout engine fitted the axes twice, and `bbox_inches="tight"` placed the header by the size of the crop.

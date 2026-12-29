@@ -31,7 +31,9 @@ import pandas as pd
 from cycler import cycler
 from matplotlib import font_manager
 from matplotlib.colors import is_color_like
+from matplotlib.image import imread
 from matplotlib.text import Text
+from PIL import UnidentifiedImageError
 
 from mpl_brandpacker import _activation
 from mpl_brandpacker import mplfigurekit as mfk
@@ -57,9 +59,12 @@ class Axes(mfk.Axes):
     def set_style(self) -> None:
         """Set the spines, the grid, the ticks and the colour cycle of the brand.
 
-        For a new axes, the rcParams have done so already. This is for an axes that
-        exists before the brand is applied.
+        For a new axes, the rcParams have done so already, and the user may have changed
+        them. This is for an axes that exists before the brand is applied, or that is
+        made while the rcParams are not those of the brand.
         """
+        if cast("Any", self)._mfk_is_new and _activation.is_in_force(self.brand):
+            return
         rc = self.brand.rcparams
         self.tick_params(
             labelsize=rc["xtick.labelsize"],
@@ -104,11 +109,16 @@ class Axes(mfk.Axes):
         **kwargs
             `~matplotlib.lines.Line2D` properties.
         """
+        if self.name == "3d":  # any other argument switches its grid on
+            super().grid(visible is not False, **kwargs)
+            return
         # pandas asks for a grid without a direction
         if axis is None:
             show = visible or (visible is None and kwargs)
             own = show and self.name == "rectilinear"
-            axis = self.brand.rcparams["axes.grid.axis"] if own else "both"
+            in_force = _activation.is_in_force(self.brand)
+            rc = mpl.rcParams if in_force else self.brand.rcparams
+            axis = rc["axes.grid.axis"] if own else "both"
         super().grid(visible, which=which, axis=axis, **kwargs)
 
     def imshow(self, *args: Any, **kwargs: Any) -> Any:
@@ -202,6 +212,16 @@ class Brand:
         without a given size.
     source : str
         Format string of the source line, with ``{}`` for the source.
+    wrap : bool
+        If True, a long title, subtitle, footnote or source breaks into lines.
+    logo : path-like or array, optional
+        Image for one corner of each figure, e.g. a PNG file with a transparent
+        background. matplotlib cannot read SVG. ``fig.set_logo(None)`` removes it from
+        one figure.
+    logo_height_mm : float
+        Height of the logo, in mm.
+    logo_corner : {"upper right", "lower right"}
+        Corner of the logo.
     table_theme : mpltablekit.Theme, optional
         Look of tables. If None, a theme in the colours and fonts of the brand.
     axes_class, figure_class : type
@@ -219,6 +239,10 @@ class Brand:
         default_factory=lambda: {"default": (160, 100)}
     )
     source: str = "Source: {}"
+    wrap: bool = False
+    logo: Any = None
+    logo_height_mm: float = 7
+    logo_corner: Literal["upper right", "lower right"] = "upper right"
     table_theme: mpltablekit.Theme | None = None
     axes_class: type[Axes] = Axes
     figure_class: type[Figure] = Figure
@@ -246,6 +270,7 @@ class Brand:
             raise KeyError(f"rc: not in rcParams: {sorted(unknown)}")
         for file in self.font_files:
             font_manager.fontManager.addfont(file)
+        _ = self.theme  # reads the logo
 
     @functools.cached_property
     def rcparams(self) -> dict[str, Any]:
@@ -294,7 +319,8 @@ class Brand:
         def look(name: str, color: str) -> dict[str, Any]:
             family = self.rcparams["font.family"]
             size = self._font_size(name)
-            return {"fontsize": size, "color": color, "fontfamily": family}
+            look = {"fontsize": size, "color": color, "fontfamily": family}
+            return {**look, "wrap": self.wrap}
 
         theme = mfk.Theme(
             title=look("title", text),
@@ -302,6 +328,9 @@ class Brand:
             footnote=look("note", muted),
             source=look("note", muted),
             source_format=self.source,
+            logo=self._logo,
+            logo_height=self.logo_height_mm / _MM_PER_INCH * 72,
+            logo_corner=self.logo_corner,
         )
         return theme
 
@@ -360,16 +389,29 @@ class Brand:
             *obj* itself.
         """
         fig = cast("Any", obj).get_figure(root=True)
+        # Texts whose font somebody chose keep it.
+        others = [mpl.rcParamsDefault["font.family"], mpl.rcParams["font.family"]]
+        if (previous := getattr(fig, "brand", None)) is not None:
+            others.append(previous.rcparams["font.family"])
         fig.brand = self
         fig.theme = self.theme
         fig.axes_class = self.axes_class
         mfk.apply(fig, self.figure_class)
-        # Texts whose font somebody chose keep it.
-        default = mpl.rcParamsDefault["font.family"]
         for text in fig.findobj(Text):
-            if text.get_fontfamily() == default:
+            if text.get_fontfamily() in others:
                 text.set_fontfamily(self.rcparams["font.family"])
         return obj
+
+    @functools.cached_property
+    def _logo(self) -> Any:
+        """The logo as an array, so that each figure does not read the file."""
+        if self.logo is None or hasattr(self.logo, "shape"):
+            return self.logo
+        try:
+            return imread(self.logo)
+        except UnidentifiedImageError as err:
+            msg = f"logo: {self.logo} is not an image such as PNG or JPEG"
+            raise ValueError(msg) from err
 
     def _font_size(self, name: str) -> float:
         return self.font_sizes.get(name, _FONT_SIZES[name])

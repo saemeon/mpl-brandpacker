@@ -14,6 +14,10 @@
 
 ::: mpl_brandpacker.create_brand.create_brand
 
+### autoload
+
+::: mpl_brandpacker.autoload.write_rc
+
 ### mplfigurekit
 
 ::: mpl_brandpacker.mplfigurekit.apply

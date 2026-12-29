@@ -1,10 +1,12 @@
 """Header, footer and brand classes on new and existing figures."""
 
 import ast
+import base64
 import copy
 import io
 import itertools
 import pickle
+import re
 import unittest.mock
 from pathlib import Path
 
@@ -20,6 +22,7 @@ import pandas as pd
 import pytest
 from matplotlib.layout_engine import LayoutEngine
 from matplotlib.projections.polar import PolarAxes
+from matplotlib.transforms import Bbox
 
 from mpl_brandpacker import mplfigurekit as mfk
 
@@ -430,3 +433,288 @@ def test_theme_and_axes_class_can_be_set_on_one_figure():
     fig.theme = mfk.Theme(source_format="From {}")
     assert isinstance(fig.subplots(), Axes)
     assert fig.set_source("Bank").get_text() == "From Bank"
+
+
+# --- wrapping and logo -------------------------------------------------------
+
+LONG = "A long title that does not fit on one line of a small figure " * 2
+
+
+def points(fig, artist):
+    """Return the box of *artist* in points, and the size of the figure."""
+    fig.canvas.draw()
+    box = artist.get_window_extent()
+    return Bbox(box.get_points() * 72 / fig.dpi)
+
+
+def test_a_text_wraps_only_on_request():
+    fig = plt.figure(FigureClass=mfk.Figure, figsize=(5, 4))
+    one_line = points(fig, fig.set_title(LONG))
+    assert one_line.x1 > 360
+    wrapped = points(fig, fig.set_title(LONG, wrap=True))
+    assert wrapped.x1 <= 360 - 10  # 5 inches less the margin
+    assert wrapped.height > 2 * one_line.height
+
+
+def test_the_axes_make_room_for_a_wrapped_title():
+    fig, ax = plt.subplots(FigureClass=mfk.Figure, figsize=(5, 4), layout="constrained")
+    title = fig.set_title(LONG, wrap=True)
+    assert points(fig, ax).y1 < points(fig, title).y0
+
+
+def test_a_title_is_wrapped_once_for_measuring_and_drawing(monkeypatch):
+    fig = plt.figure(FigureClass=mfk.Figure, figsize=(5, 4))
+    title = fig.set_title(LONG, wrap=True)
+    wrap = type(title)._get_wrapped_text
+    drawn = set()
+
+    def record(self):
+        drawn.add(wrap(self))
+        return wrap(self)
+
+    monkeypatch.setattr(type(title), "_get_wrapped_text", record)
+    # the letters are rounded to pixels, so another dpi may break at another word
+    for dpi in (100, 300):
+        drawn.clear()
+        fig.savefig(io.BytesIO(), dpi=dpi, bbox_inches="tight")
+        assert len(drawn) == 1
+
+
+LOGO = np.zeros((10, 30, 4))  # three times as wide as high
+LOGO[..., 0] = LOGO[..., 3] = 1  # red
+
+
+class WithLogo(mfk.Figure):
+    theme = mfk.Theme(logo=LOGO, logo_height=20, title={"wrap": True})
+
+
+def red(fig, **kwargs):
+    """Return the box of the red pixels in the saved file: left, top, right, bottom."""
+    file = io.BytesIO()
+    fig.savefig(file, **kwargs)
+    file.seek(0)
+    pixels = plt.imread(file)
+    mask = (pixels[..., 0] > 0.9) & (pixels[..., 1] < 0.1) & (pixels[..., 2] < 0.1)
+    rows, columns = np.nonzero(mask)
+    return columns.min(), rows.min(), columns.max() + 1, rows.max() + 1
+
+
+@pytest.mark.parametrize("dpi", [72, 144])
+def test_the_logo_is_in_its_corner(dpi):
+    fig, _ax = plt.subplots(FigureClass=WithLogo, figsize=(5, 4))
+    # 360 x 288 points; margin 10; the logo is 60 x 20
+    expected = np.array([290, 10, 350, 30]) * dpi / 72
+    assert red(fig, dpi=dpi) == pytest.approx(expected, abs=1)
+
+
+def test_the_logo_can_be_in_the_footer():
+    fig, _ax = plt.subplots(FigureClass=mfk.Figure, figsize=(5, 4))
+    fig.set_logo(LOGO, logo_height=10, logo_corner="lower right")
+    assert red(fig, dpi=72) == pytest.approx([320, 268, 350, 278], abs=1)
+
+
+@pytest.mark.parametrize("layout", ["none", "constrained", "tight"])
+@pytest.mark.parametrize("corner", ["upper right", "lower right"])
+def test_the_axes_make_room_for_the_logo(layout, corner):
+    fig, ax = plt.subplots(FigureClass=WithLogo, layout=layout)
+    fig.set_logo(LOGO, logo_height=60, logo_corner=corner)
+    fig.canvas.draw()
+    (logo,) = fig.artists
+    assert not ax.get_tightbbox().overlaps(logo.get_window_extent())
+
+
+def test_a_wrapped_title_ends_before_the_logo():
+    fig = plt.figure(FigureClass=WithLogo, figsize=(5, 4))
+    title = points(fig, fig.set_title(LONG))
+    assert title.x1 <= 290
+
+
+def test_the_logo_of_one_figure_can_be_removed():
+    fig, _ax = plt.subplots(FigureClass=WithLogo)
+    fig.canvas.draw()
+    assert len(fig.artists) == 1
+    fig.set_logo(None)
+    fig.canvas.draw()
+    assert not fig.artists
+
+
+def test_there_is_one_logo_after_many_draws_and_clear():
+    fig, _ax = plt.subplots(FigureClass=WithLogo)
+    for _ in range(3):
+        fig.canvas.draw()
+    fig.clear()
+    fig.canvas.draw()
+    assert len(fig.artists) == 1
+
+
+@pytest.mark.parametrize("file_format", ["pdf", "svg"])
+def test_a_vector_file_has_the_full_resolution(file_format):
+    fig = plt.figure(FigureClass=mfk.Figure)
+    fig.set_logo(np.random.default_rng(0).random((400, 400, 3)))
+    file = io.BytesIO()
+    fig.savefig(file, format=file_format)
+    content = file.getvalue()
+    if file_format == "pdf":
+        assert re.search(rb"/Width 400\b", content)
+    else:
+        png = re.search(rb"base64,([^\"]+)", content)
+        image = plt.imread(io.BytesIO(base64.b64decode(png[1])))
+        assert image.shape[:2] == (400, 400)
+
+
+def test_a_figure_with_a_logo_can_be_copied():
+    fig, _ax = plt.subplots(FigureClass=WithLogo)
+    fig.set_title(LONG)
+    fig.canvas.draw()
+    twin = pickle.loads(pickle.dumps(fig))
+    assert red(twin, dpi=72) == red(fig, dpi=72)
+
+
+def test_a_wrong_corner_is_named():
+    with pytest.raises(ValueError, match="top left"):
+        mfk.Theme(logo_corner="top left")
+
+
+# --- drawing again and saving ------------------------------------------------
+
+
+def with_texts(rows=1, **kwargs):
+    fig, axs = plt.subplots(rows, 1, FigureClass=mfk.Figure, squeeze=False, **kwargs)
+    for ax in axs.flat:
+        ax.plot([1, 2])
+        ax.set_title("Panel")
+        ax.set_xlabel("x")
+    fig.set_title("Title")
+    fig.set_subtitle("Subtitle")
+    fig.set_footnote("One\nTwo\nThree")
+    fig.set_source("Bank")
+    return fig, list(axs.flat)
+
+
+def heights(axs):
+    return [edge for ax in axs for edge in ax.get_position().intervaly]
+
+
+@pytest.mark.parametrize("layout", ["none", "constrained", "compressed", "tight"])
+def test_a_saved_file_has_the_layout_of_the_window(layout):
+    fig, axs = with_texts(2, layout=layout)
+    for _ in range(3):  # the engines of matplotlib need some draws to settle
+        fig.canvas.draw()
+    drawn = heights(axs)
+    fig.savefig(io.BytesIO())
+    assert heights(axs) == pytest.approx(drawn, abs=0.005)
+    fig.savefig(io.BytesIO(), format="pdf", bbox_inches="tight")
+    assert heights(axs) == pytest.approx(drawn, abs=0.005)
+
+
+def test_a_saved_file_with_subfigures_has_the_layout_of_the_window():
+    fig = plt.figure(FigureClass=mfk.Figure, layout="constrained")
+    axs = [part.subplots() for part in fig.subfigures(2, 1)]
+    fig.set_title("Title")
+    fig.set_source("Bank")
+    fig.canvas.draw()
+    fig.canvas.draw()
+    drawn = [ax.get_window_extent().y0 for ax in axs]
+    fig.savefig(io.BytesIO())
+    assert [ax.get_window_extent().y0 for ax in axs] == pytest.approx(drawn, abs=2)
+
+
+def test_a_cropped_file_places_the_header_as_the_whole_figure(monkeypatch):
+    fig, _ax = plt.subplots(FigureClass=WithLogo, figsize=(5, 4))
+    fig.set_title("Title")
+    fig.set_source("Bank")
+    places = []
+    update = mfk._layout.update
+
+    def record(fig, header, footer, logo, theme, renderer):
+        update(fig, header, footer, logo, theme, renderer)
+        to_figure = fig.transFigure.inverted()
+        boxes = [*header, *footer, logo]
+        box = Bbox.union([a.get_window_extent() for a in boxes])
+        places.append((header[0].get_position(), box.transformed(to_figure).bounds))
+
+    monkeypatch.setattr(mfk._layout, "update", record)
+    fig.savefig(io.BytesIO(), bbox_inches="tight", pad_inches=0)
+    for position, box in places[1:]:
+        assert position == pytest.approx(places[0][0])
+        assert box == pytest.approx(places[0][1], abs=0.005)
+
+
+def test_tight_layout_leaves_room_between_the_rows():
+    fig, axs = with_texts(3)
+    plt.tight_layout()  # passes rect=None, unlike fig.tight_layout()
+    fig.savefig(io.BytesIO())
+    boxes = [ax.get_tightbbox() for ax in axs]
+    assert boxes[0].y0 > boxes[1].y1
+    assert boxes[1].y0 > boxes[2].y1
+
+
+def test_subplots_adjust_after_tight_layout_counts():
+    fig, axs = with_texts(2)
+    fig.tight_layout()
+    fig.subplots_adjust(left=0.4)
+    fig.canvas.draw()
+    assert axs[0].get_position().x0 == pytest.approx(0.4)
+
+
+def test_an_axes_made_narrower_after_a_draw_keeps_its_height():
+    fig, (ax,) = with_texts()
+    fig.canvas.draw()
+    before = heights([ax])
+    box = ax.get_position()
+    ax.set_position([box.x0, box.y0, box.width * 0.8, box.height])
+    fig.canvas.draw()
+    assert heights([ax]) == pytest.approx(before)
+    assert ax.get_position().width == pytest.approx(box.width * 0.8)
+
+
+def test_a_twin_added_after_a_draw_fits_its_axes():
+    fig = plt.figure(FigureClass=mfk.Figure)
+    ax = fig.add_axes([0.1, 0.1, 0.8, 0.8])
+    fig.set_title("Title")
+    fig.canvas.draw()
+    before = heights([ax])
+    twin = ax.twinx()
+    fig.canvas.draw()
+    assert heights([ax, twin]) == pytest.approx(2 * before)
+
+
+def test_a_grey_logo_stays_grey():
+    fig = plt.figure(FigureClass=mfk.Figure)
+    fig.set_logo(np.full((20, 60), 0.5))
+    fig.canvas.draw()
+    box = fig.artists[0].get_window_extent()
+    column, row = int(box.x0 + 5), int(fig.bbox.height - box.y0 - 5)
+    assert np.asarray(fig.canvas.buffer_rgba())[row, column, :3] == pytest.approx(
+        128, abs=1
+    )
+
+
+def test_a_large_logo_is_smoothed():
+    fig = plt.figure(FigureClass=mfk.Figure)
+    # Half of the pixels are white, at random: an even grey when it is made smaller.
+    # Without smoothing, each pixel of the figure is black or white.
+    stripes = np.random.default_rng(0).integers(0, 2, (500, 500, 1))
+    fig.set_logo(np.repeat(stripes, 3, axis=2).astype(float))
+    fig.canvas.draw()
+    box = fig.artists[0].get_window_extent()
+    column, row = int(box.x0 + box.width / 2), int(fig.bbox.height - box.y0 - 10)
+    pixels = np.asarray(fig.canvas.buffer_rgba())[row, column - 5 : column + 5, 0]
+    assert pixels.astype(int) == pytest.approx(128, abs=40)
+
+
+def test_another_theme_brings_its_logo():
+    fig = plt.figure(FigureClass=mfk.Figure)
+    fig.canvas.draw()
+    assert not fig.artists
+    fig.theme = mfk.Theme(logo=LOGO)
+    fig.canvas.draw()
+    first = list(fig.artists)
+    fig.theme = mfk.Theme(logo=LOGO)
+    fig.canvas.draw()
+    assert len(first) == len(fig.artists) == 1
+    assert fig.artists[0] is not first[0]
+    fig.set_logo(None)
+    fig.theme = mfk.Theme(logo=LOGO)
+    fig.canvas.draw()
+    assert not fig.artists  # what is set for the figure stays

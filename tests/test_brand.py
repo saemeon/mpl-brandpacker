@@ -328,3 +328,92 @@ def test_other_tables_stay_those_of_matplotlib(brand):
     plt.figure()
     table = plt.table(cellText=[["1"]], loc="center")
     assert type(table) is matplotlib.table.Table
+
+
+# --- logo and wrapping -------------------------------------------------------
+
+
+@pytest.mark.parametrize("way", [by_pyplot, by_activate, by_apply])
+def test_each_figure_has_the_logo_of_the_brand(tmp_path, way):
+    mpl_plt.imsave(tmp_path / "logo.png", np.zeros((10, 20, 3)))
+    brand = mbp.Brand(**VALUES, logo=tmp_path / "logo.png", logo_height_mm=25.4)
+    fig, _ax = way(brand)
+    fig.canvas.draw()
+    box = fig.artists[0].get_window_extent()
+    assert (box.width, box.height) == pytest.approx((2 * fig.dpi, fig.dpi))
+    brand.deactivate()
+
+
+def test_a_file_that_is_no_image_is_named(tmp_path):
+    (tmp_path / "logo.svg").write_text("<svg/>")
+    with pytest.raises(ValueError, match=r"logo\.svg"):
+        mbp.Brand(**VALUES, logo=tmp_path / "logo.svg")
+    with pytest.raises(FileNotFoundError):
+        mbp.Brand(**VALUES, logo=tmp_path / "missing.png")
+
+
+@pytest.mark.parametrize("wrap", [False, True])
+def test_wrap_is_a_choice_of_the_brand(wrap):
+    brand = mbp.Brand(**VALUES, wrap=wrap)
+    fig = brand.pyplot().figure()
+    title = fig.set_title("word " * 100)
+    fig.canvas.draw()
+    assert bool(title.get_window_extent().x1 <= fig.bbox.x1) == wrap
+    brand.deactivate()
+
+
+# --- settings of the user, several brands ------------------------------------
+
+
+@pytest.mark.parametrize("way", ["pyplot", "activate"])
+def test_settings_after_the_brand_win(brand, way):
+    plt = brand.pyplot() if way == "pyplot" else (brand.activate(), mpl_plt)[1]
+    changed = {
+        "axes.prop_cycle": matplotlib.cycler(color=["red"]),
+        "axes.spines.left": True,
+        "axes.grid": False,
+        "xtick.labelsize": 20,
+    }
+    with plt.rc_context(changed):
+        _fig, ax = plt.subplots()
+    assert ax.plot([1, 2])[0].get_color() == "red"
+    assert ax.spines["left"].get_visible()
+    assert not ax.yaxis.get_gridlines()[0].get_visible()
+    assert ax.xaxis.get_ticklabels()[0].get_fontsize() == 20
+
+
+def test_a_pyplot_uses_the_size_and_fonts_of_its_own_brand(brand):
+    other = mbp.Brand(
+        **{**VALUES, "font": "DejaVu Sans Mono", "figure_sizes_mm": {"s": (127, 127)}}
+    )
+    first, second = brand.pyplot(), other.pyplot()
+    for plt, size, font in [
+        (first, (10, 5), "DejaVu Serif"),
+        (second, (5, 5), "DejaVu Sans Mono"),
+        (first, (10, 5), "DejaVu Serif"),
+    ]:
+        fig, ax = plt.subplots()
+        assert tuple(fig.get_size_inches()) == size
+        assert ax.xaxis.label.get_fontfamily()[0] == font
+
+
+def test_a_second_brand_replaces_the_fonts_of_the_first(brand):
+    brand.activate()
+    _fig, ax = mpl_plt.subplots()
+    mbp.Brand(**{**VALUES, "font": "DejaVu Sans Mono"}).apply(ax)
+    assert ax.xaxis.label.get_fontfamily()[0] == "DejaVu Sans Mono"
+
+
+def test_the_grid_of_a_3d_axes_can_be_switched_off(brand):
+    brand.activate()
+    ax = mpl_plt.figure().add_subplot(projection="3d")
+    assert ax._draw_grid
+    ax.grid(False)
+    assert not ax._draw_grid
+
+
+def test_title_takes_the_positional_arguments_of_matplotlib(brand):
+    plt = brand.pyplot()
+    fig = plt.figure()
+    plt.title("Title", {"fontsize": 20}, "center")
+    assert fig.texts[0].get_fontsize() == 20

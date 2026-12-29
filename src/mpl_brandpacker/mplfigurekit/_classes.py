@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from typing import TYPE_CHECKING, Any, cast
 
 import matplotlib.axes
@@ -9,7 +10,7 @@ import matplotlib.figure
 from matplotlib import cbook
 from matplotlib.text import Text
 
-from . import _adopt, _layout
+from . import _adopt, _artists, _layout
 from ._theme import Theme
 
 if TYPE_CHECKING:
@@ -36,11 +37,11 @@ class _AddBranded:
 
     def add_axes(self, *args: Any, **kwargs: Any) -> Any:
         """Add an axes as `matplotlib.figure.Figure.add_axes` does."""
-        return _apply_axes(super().add_axes(*args, **kwargs))  # type: ignore[misc]  # ty:ignore[unresolved-attribute]
+        return _apply_axes(super().add_axes(*args, **kwargs), new=True)  # type: ignore[misc]  # ty:ignore[unresolved-attribute]
 
     def add_subplot(self, *args: Any, **kwargs: Any) -> Any:
         """Add an axes as `matplotlib.figure.Figure.add_subplot` does."""
-        return _apply_axes(super().add_subplot(*args, **kwargs))  # type: ignore[misc]  # ty:ignore[unresolved-attribute]
+        return _apply_axes(super().add_subplot(*args, **kwargs), new=True)  # type: ignore[misc]  # ty:ignore[unresolved-attribute]
 
     def add_subfigure(self, *args: Any, **kwargs: Any) -> Any:
         """Add a subfigure as `matplotlib.figure.Figure.add_subfigure` does."""
@@ -123,10 +124,46 @@ class Figure(_AddBranded, matplotlib.figure.Figure):
         line = self.theme.source_format.format(source) if source else None
         return self._set_text("source", line, kwargs)
 
+    def set_logo(self, image: Any, **kwargs: Any) -> None:
+        """Set the logo of this figure; without a call, it has that of the theme.
+
+        Parameters
+        ----------
+        image : path-like, array or None
+            Image, as for `Theme`. If None, the figure has no logo.
+        **kwargs
+            ``logo_height`` and ``logo_corner``, as for `Theme`; each wins over it.
+        """
+        theme = dataclasses.replace(self.theme, logo=image, **kwargs)
+        self._put_logo(image, theme)
+        self._mfk_own_logo = True
+        self.stale = True
+
+    def tight_layout(self, **kwargs: Any) -> None:
+        """Lay out the axes as `matplotlib.figure.Figure.tight_layout` does.
+
+        It is done again at each draw, so that it counts in the room between header and
+        footer.
+        """
+        super().tight_layout(**kwargs)
+        self.set_layout_engine("tight", **kwargs)
+        self._mfk_tight = self.get_layout_engine()
+
+    def subplots_adjust(self, *args: Any, **kwargs: Any) -> None:
+        """Adjust the axes as `matplotlib.figure.Figure.subplots_adjust` does."""
+        engine = self.get_layout_engine()
+        own = engine is not None and engine is self.__dict__.get("_mfk_tight")
+        # The engine itself also calls this, while the figure is drawn. A call of the
+        # user ends its work, since it would undo the change.
+        if own and not self.__dict__.get("_mfk_is_drawing"):
+            self.set_layout_engine("none")
+        super().subplots_adjust(*args, **kwargs)
+
     def clear(self, keep_observers: bool = False) -> None:
         """Clear the figure as `matplotlib.figure.Figure.clear` does."""
         super().clear(keep_observers=keep_observers)
         self._mfk_texts = {}
+        self._mfk_logo = self._mfk_own_logo = None
 
     def draw(self, renderer: RendererBase) -> None:
         """Place the header and the footer, then draw the figure."""
@@ -137,12 +174,36 @@ class Figure(_AddBranded, matplotlib.figure.Figure):
         # each draw with another one.
         callback, self.stale_callback = self.stale_callback, None
         try:
-            _layout.update(self, header, footer, self.theme, renderer)
+            _layout.update(
+                self, header, footer, self._brand_logo(), self.theme, renderer
+            )
         finally:
             self.stale_callback = callback
-        super().draw(renderer)
+        self._mfk_is_drawing = True
+        try:
+            super().draw(renderer)
+        finally:
+            self._mfk_is_drawing = False
+        _layout.remember_engine(self)
 
-    def _brand_texts(self) -> dict[str, Text]:
+    def _brand_logo(self) -> _artists.Logo | None:
+        """Return the logo; it is that of the theme, unless the user has set one."""
+        logo = self.__dict__.get("_mfk_logo")
+        own = self.__dict__.get("_mfk_own_logo")
+        if not own and (logo.theme if logo else None) is not self.theme:
+            self._put_logo(self.theme.logo, self.theme)
+        return self._mfk_logo
+
+    def _put_logo(self, image: Any, theme: Theme) -> None:
+        """Replace the logo of the figure; None removes it."""
+        old = self.__dict__.get("_mfk_logo")
+        if old is not None and old in self.artists:
+            old.remove()
+        self._mfk_logo = None if image is None else _artists.Logo(image, theme)
+        if self._mfk_logo is not None:
+            self.add_artist(self._mfk_logo)
+
+    def _brand_texts(self) -> dict[str, _artists.Text]:
         # An existing figure has not run an __init__ of this class, so the attribute
         # may be missing. A text can also be gone through Text.remove().
         texts = self.__dict__.setdefault("_mfk_texts", {})
@@ -156,7 +217,9 @@ class Figure(_AddBranded, matplotlib.figure.Figure):
             # aliases, e.g. "size" for "fontsize", would count as two properties
             theme = cbook.normalize_kwargs(self.theme.text_properties(name), Text)
             properties = {**theme, **cbook.normalize_kwargs(kwargs, Text)}
-            texts[name] = self.text(0, 0, text, **properties)
+            made = cast("Any", self.text(0, 0, text, **properties))
+            _adopt.set_class(made, _artists.Text, _artists.Text)
+            texts[name] = made
         self._mfk_texts = texts
         self.stale = True
         return texts.get(name)
@@ -197,12 +260,13 @@ def _apply_subfigures(fig: matplotlib.figure.FigureBase) -> None:
         _apply_subfigures(subfigure)
 
 
-def _apply_axes(ax: Any) -> Any:
+def _apply_axes(ax: Any, *, new: bool = False) -> Any:
     """Give *ax* the axes class of its figure, and style it once."""
     axes_class = ax.get_figure(root=True).axes_class
     _adopt.set_class(ax, axes_class, Axes)
     if getattr(ax, "_mfk_styled_by", None) is not axes_class:
         ax._mfk_styled_by = axes_class
+        ax._mfk_is_new = new
         if ax.get_label() != "<colorbar>":
             ax.set_style()
     return ax

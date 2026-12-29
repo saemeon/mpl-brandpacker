@@ -12,13 +12,13 @@ The design of a brand for matplotlib charts and tables, in one Python file of va
 - Tests: `uv run pytest -q`
 - Lint: `uv run prek run --all-files`
 - Docs: `uv run mkdocs build --strict` (published to `saemeon.github.io/mpl-brandpacker`)
-- New brand file: `uv run python -m mpl_brandpacker.create_brand <name>` (no console script)
+- New brand file: `uv run python -m mpl_brandpacker.create_brand <name>` (no console script); `python -m mpl_brandpacker run|autoload` use one
 
 ## Facts
 - Read `devdocs/memory.md` before larger tasks.
 - Extracted from snbplt. Never import snbplt, and snbplt never imports mpl-brandpacker (`toolkit/devdocs/architecture.md`).
 - `create_brand` copies `src/mpl_brandpacker/_brand_template.py`.
-- `mplfigurekit/` (header, footer, classes) imports nothing from the rest of the package. Only `_activation.py` touches matplotlib's global state.
+- `mplfigurekit/` (header, footer, classes) imports nothing from the rest of the package. Only `_activation.py` touches matplotlib's global state; `autoload.py` writes it to a `matplotlibrc`.
 - Python floor `>=3.13`, for users and development.
 - Made from pytemplate (`.copier-answers.yml`); `copier update` pulls template changes.
 - `MANIFEST.in` keeps CLAUDE.md, ROADMAP.md, `devdocs/` and `.claude/` out of the sdist. A new top-level dev file needs a line there.

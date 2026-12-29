@@ -70,9 +70,48 @@ There are three ways to apply a brand:
 - `brand.activate()` patches nothing. It sets matplotlib's rcParams, with a function in `figure.hooks` that matplotlib calls for each new pyplot figure. `brand.deactivate()` restores them.
 - `brand.pyplot()` sets the rcParams too, so its colours and fonts also reach plots made with `matplotlib.pyplot`.
 - A `Figure()` made without pyplot needs `brand.apply(fig)`.
+- With the pyplots of two brands in one program, the rcParams are those of the brand whose `plt` made the last figure.
+- The axes of `mpl_toolkits.axes_grid1.ImageGrid` place themselves, so they do not make room for the header and the footer.
 - `brand.scaled(1.5)` is the same brand with larger fonts, e.g. for slides.
 
+## Use it without changing any code
+
+To run one script with a brand:
+
+```bash
+python -m mpl_brandpacker run --brand acme.py script.py
+```
+
+Arguments after the script go to the script. `-m` before a name runs a module, as `python -m` does. Processes that the script starts itself do not get the brand; use the next way for these.
+
+To give a brand to all scripts and notebooks of a folder:
+
+```bash
+python -m mpl_brandpacker autoload acme.py
+```
+
+This writes a `matplotlibrc` with the values of the brand. matplotlib reads this file when Python starts in that folder, so commit it with your code. Run the command again after a change of the brand; until then, a warning reminds you. For scripts that start in another folder, set the environment variable `MATPLOTLIBRC` to the path of the file.
+
+In both ways, a brand can also be a module that is installed, e.g. `acme.design`, and `acme.py:dark` names another variable than `brand`. A brand that the code itself uses wins.
+
+In all ways, a setting that the code makes later wins too, as in plain matplotlib: `plt.rcParams[...]`, `sns.set_palette(...)`, and also `sns.set_theme()`, which replaces the fonts and colours of the brand. Remove that call to keep them.
+
+## Title, notes and logo
+
 The title, subtitle, footnote and source line can be set at any time. When the figure is drawn, the axes are fitted between them.
+
+Wrapping and the logo are off until you ask for them:
+
+```python
+brand = mbp.Brand(
+    ...,
+    wrap=True,  # long titles and notes break into lines
+    logo=Path(__file__).parent / "logo.png",
+    logo_corner="lower right",  # or "upper right"
+)
+```
+
+`logo_height_mm` sets the size of the logo. matplotlib cannot read SVG files, so use a PNG file with at least 300 dpi. `fig.set_logo(None)` leaves the logo out of one figure, and `plt.title("...", wrap=True)` wraps one title.
 
 ## Tables
 

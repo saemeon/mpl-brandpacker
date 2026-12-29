@@ -16,7 +16,6 @@ import matplotlib.pyplot as mpl_pyplot
 from mpl_brandpacker import mplfigurekit as mfk
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from types import ModuleType
 
     from matplotlib.figure import Figure
@@ -27,7 +26,12 @@ if TYPE_CHECKING:
 _HOOKS = "figure.hooks"
 _HOOK = f"{__name__}:brand_new_figure"
 
+# Brand of `activate`
 _active: Brand | None = None
+# Brand whose values the rcParams have
+_in_force: Brand | None = None
+# Brand of the matplotlibrc, set by `mpl_brandpacker.autoload`
+autoloaded: Brand | None = None
 # rcParams before the brand changed them
 _previous: dict[str, Any] = {}
 
@@ -35,7 +39,7 @@ _previous: dict[str, Any] = {}
 def activate(brand: Brand) -> None:
     """Brand each figure that pyplot makes from now on, in any code."""
     global _active
-    _set_rcparams(brand.rcparams)
+    _set_rcparams(brand)
     _previous.setdefault(_HOOKS, mpl.rcParams[_HOOKS])
     mpl.rcParams[_HOOKS] = [*mpl.rcParams[_HOOKS], _HOOK]
     _active = brand
@@ -49,10 +53,15 @@ def deactivate(brand: Brand) -> None:
         _restore_rcparams()
 
 
+def is_in_force(brand: Brand) -> bool:
+    """Return whether the rcParams were set from *brand*, by the code or by a file."""
+    return brand is (_in_force or autoloaded)
+
+
 def brand_new_figure(fig: Figure) -> None:
     """Apply the active brand to *fig*; matplotlib calls this."""
     if _active is not None:
-        _brand_plain(_active, fig)
+        brand_plain(_active, fig)
 
 
 def make_pyplot(brand: Brand) -> ModuleType:
@@ -62,7 +71,7 @@ def make_pyplot(brand: Brand) -> ModuleType:
     fonts reach plots made with matplotlib.pyplot too.
     """
     if _active is not brand:
-        _set_rcparams(brand.rcparams)
+        _set_rcparams(brand)
 
     # The functions of pyplot look up `figure` and `gcf` in their own module, so
     # replacing these two there reaches `subplots`, `plot` and all others. Inside the
@@ -76,14 +85,21 @@ def make_pyplot(brand: Brand) -> ModuleType:
     spec.loader.exec_module(plt)
 
     def figure(*args: Any, **kwargs: Any) -> Figure:
-        return _brand_plain(brand, mpl_pyplot.figure(*args, **kwargs))
+        if not is_in_force(brand) and _active is None:
+            _set_rcparams(brand)  # the pyplot of another brand was used in between
+        return brand_plain(brand, mpl_pyplot.figure(*args, **kwargs))
 
     def gcf() -> Figure:
-        return _brand_plain(brand, mpl_pyplot.gcf())
+        return brand_plain(brand, mpl_pyplot.gcf())
 
-    def title(label: str, **kwargs: Any) -> Any:
-        """Set the title of the figure."""
-        return plt.gcf().suptitle(label, **kwargs)
+    def title(
+        label: str,
+        fontdict: dict[str, Any] | None = None,
+        loc: str | None = None,
+        **kwargs: Any,
+    ) -> Any:
+        """Set the title of the figure; the brand decides on its position."""
+        return plt.gcf().suptitle(label, fontdict=fontdict, loc=loc, **kwargs)
 
     def subtitle(label: str, **kwargs: Any) -> Any:
         """Set the subtitle of the figure."""
@@ -106,19 +122,31 @@ def make_pyplot(brand: Brand) -> ModuleType:
     return plt
 
 
-def _brand_plain(brand: Brand, fig: Figure) -> Figure:
-    """Apply *brand* to *fig*, unless it has a class of a brand already."""
-    return fig if isinstance(fig, mfk.Figure) else brand.apply(fig)
+def brand_plain(brand: Brand, fig: Figure) -> Figure:
+    """Apply *brand* to *fig*, unless it is already a figure of the kit.
+
+    An empty figure of another brand counts as plain: that brand came from
+    `mpl_brandpacker.autoload`, and what the code says wins.
+    """
+    if isinstance(fig, mfk.Figure):
+        other = getattr(fig, "brand", brand)
+        if other is brand or fig.axes or fig.texts:
+            return fig
+    return brand.apply(fig)
 
 
-def _set_rcparams(rcparams: Mapping[str, Any]) -> None:
-    global _active
+def _set_rcparams(brand: Brand) -> None:
+    global _active, _in_force
     _active = None
     _restore_rcparams()
+    rcparams = brand.rcparams
+    _in_force = brand
     _previous.update({key: mpl.rcParams[key] for key in rcparams})
     mpl.rcParams.update(rcparams)
 
 
 def _restore_rcparams() -> None:
+    global _in_force
+    _in_force = None
     mpl.rcParams.update(_previous)
     _previous.clear()
