@@ -17,8 +17,8 @@ Package a brand design into a `matplotlib.pyplot` drop-in: patcher, pyplot hooks
 ## Facts
 - Read `devdocs/memory.md` before larger tasks.
 - Extracted from snbplt. Never import snbplt, and snbplt never imports mpl-brandpacker (`toolkit/devdocs/architecture.md`).
-- `create_brand` copies `src/mpl_brandpacker/_template/`. The top-level `template/` is an identical copy for readers (ROADMAP item).
+- `create_brand` copies `src/mpl_brandpacker/_template/`, the only copy of the template.
 - Python floor `>=3.10` for users; development runs on 3.13 (`.python-version`).
 - Made from pytemplate (`.copier-answers.yml`); `copier update` pulls template changes.
 - `MANIFEST.in` keeps CLAUDE.md, ROADMAP.md, `devdocs/` and `.claude/` out of the sdist. A new top-level dev file needs a line there.
-- Output is matplotlib figures: check visual changes by rendering them (`examples/`).
+- Output is matplotlib figures: check visual changes by running the demo of a new brand (`_template/examples/demo.py`).
