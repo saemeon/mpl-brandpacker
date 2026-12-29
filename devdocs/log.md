@@ -30,3 +30,6 @@ mpltablekit 0.4.0 is on PyPI. `mpl-brandpacker[table]` installs it, and the `tes
 
 ## [2026-12-29] done | The Checks run on GitHub
 It failed since at least September, for two reasons. The lint job ran the `ty` hook without uv; it now skips the hook, since the typecheck job runs ty. And ty refused the six assignments that replace matplotlib's methods on an instance (`twinx`, `twiny`, `subplots`, `add_subplot`, `add_axes`, `subplot_mosaic`): this is what the package does, so each line has a `ty:ignore[invalid-assignment]`. No behaviour changed. Two warnings in `pyplot.py` remain; they do not fail the check, and `importlib.util` is imported there.
+
+## [2026-12-29] done | 0.1.0 prepared
+Changelog dated. 0.1.0 instead of 0.0.3, since branded tables are a new feature. No public function of 0.0.2 is gone or has another signature. A brand made from the built wheel runs the template demo, with the table, on Python 3.11 and 3.14; a brand made with 0.0.2 runs its demo on the new wheel (with the known error at its first chart corrected). On Python 3.10 a table stops with the message that names 3.11. Tests: 98 passed on 3.13 and 3.14; 94 passed and 4 skipped on 3.10. Left for the owner: push, then the GitHub release `v0.1.0`.
