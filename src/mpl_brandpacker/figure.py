@@ -149,7 +149,7 @@ def _wrap_axes_creation(
             make_ax(ax)
         return axes
 
-    fig.subplots = _subplots
+    fig.subplots = _subplots  # ty:ignore[invalid-assignment]
 
     _orig_add_subplot = proxy.add_subplot
 
@@ -158,7 +158,7 @@ def _wrap_axes_creation(
         make_ax(ax)
         return ax
 
-    fig.add_subplot = _add_subplot
+    fig.add_subplot = _add_subplot  # ty:ignore[invalid-assignment]
 
     _orig_add_axes = proxy.add_axes
 
@@ -167,7 +167,7 @@ def _wrap_axes_creation(
         make_ax(ax)
         return ax
 
-    fig.add_axes = _add_axes
+    fig.add_axes = _add_axes  # ty:ignore[invalid-assignment]
 
     _orig_subplot_mosaic = proxy.subplot_mosaic
 
@@ -177,4 +177,4 @@ def _wrap_axes_creation(
             make_ax(ax)
         return axes_dict
 
-    fig.subplot_mosaic = _subplot_mosaic
+    fig.subplot_mosaic = _subplot_mosaic  # ty:ignore[invalid-assignment]

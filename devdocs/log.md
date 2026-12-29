@@ -27,3 +27,6 @@ Owner: add a table design to the brand packages. `configure(table_theme=)` takes
 
 ## [2026-12-29] done | Install extra for tables
 mpltablekit 0.4.0 is on PyPI. `mpl-brandpacker[table]` installs it, and the `test` group holds it, so CI runs the table tests on Python 3.11 and newer. mpltablekit needs Python 3.11 and this package allows 3.10: there the extra installs nothing, the four table tests skip, and the error message names the version. The brand template depends on the extra, since it ships a table theme. Checks: 98 passed on Python 3.11, 3.13 and 3.14; 94 passed and 4 skipped on 3.10; the built wheel with the extra draws a branded table.
+
+## [2026-12-29] done | The Checks run on GitHub
+It failed since at least September, for two reasons. The lint job ran the `ty` hook without uv; it now skips the hook, since the typecheck job runs ty. And ty refused the six assignments that replace matplotlib's methods on an instance (`twinx`, `twiny`, `subplots`, `add_subplot`, `add_axes`, `subplot_mosaic`): this is what the package does, so each line has a `ty:ignore[invalid-assignment]`. No behaviour changed. Two warnings in `pyplot.py` remain; they do not fail the check, and `importlib.util` is imported there.

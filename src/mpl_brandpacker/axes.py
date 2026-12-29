@@ -132,9 +132,9 @@ def patch_axes(
         ax.legend = getattr(ax, proxy_attr).legend
 
     if twinx_fn is not None:
-        ax.twinx = functools.partial(twinx_fn, ax)
+        ax.twinx = functools.partial(twinx_fn, ax)  # ty:ignore[invalid-assignment]
     if twiny_fn is not None:
-        ax.twiny = functools.partial(twiny_fn, ax)
+        ax.twiny = functools.partial(twiny_fn, ax)  # ty:ignore[invalid-assignment]
 
     if style_fn is not None:
         style_fn(ax, **style_kwargs)
