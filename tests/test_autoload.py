@@ -190,7 +190,10 @@ def test_a_brand_in_the_code_wins(folder, way):
 
 def test_a_changed_brand_gives_a_warning_once(folder):
     python(folder, *AUTOLOAD, "acme.py")
-    (folder / "acme.py").write_text(BRAND.replace("#0b6e4f", "#0000ff"))
+    # Another length too: Python reuses the bytecode of a file with the same size and
+    # the same second of its last change.
+    changed = BRAND.replace("#0b6e4f", "#0000ff") + "# changed\n"
+    (folder / "acme.py").write_text(changed)
     (folder / "script.py").write_text(SCRIPT + "plt.figure()")
     result = python(folder, "script.py")
     assert result.stderr.count("Write it again") == 1
