@@ -127,11 +127,9 @@ def test_legends_and_line_labels_have_one_size_scaled_once(values, size, scale):
 
 @pytest.mark.parametrize("panel", [None, ["axes", "legend"]])
 def test_a_brand_has_the_look_of_its_legends(panel):
-    brand = mbp.Brand(**VALUES, panel=panel, legend={"title": "Key"}, square_keys=True)
+    brand = mbp.Brand(**VALUES, panel=panel, legend={"title": "Key"})
     _, ax = brand.pyplot().subplots()
     ax.bar([1, 2], [1, 2], label="bar")
     legend = ax.legend()
     brand.deactivate()
     assert legend.get_title().get_text() == "Key"
-    (key,) = legend.legend_handles
-    assert key.get_width() == key.get_height()

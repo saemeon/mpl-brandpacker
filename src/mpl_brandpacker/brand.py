@@ -262,8 +262,6 @@ class Brand:
         `~matplotlib.legend.Legend` properties for each legend, e.g.
         ``{"fontsize": 8, "labelcolor": "linecolor"}``, with font sizes in points. They
         win over the ``legend.*`` of *rc*.
-    square_keys : bool
-        If True, the key of a bar or an area in a legend is a square.
     spacing : mapping
         Distances in points for ``"margin"``, ``"gap"``, ``"column_gap"``, ``"pad"``
         and ``"panel_pad"``, as for `mplfigurekit.Theme`.
@@ -307,7 +305,6 @@ class Brand:
     panel: Sequence[Any] | None = None
     within: Literal["figure", "axes", "labels"] = "figure"
     legend: Mapping[str, Any] = dataclasses.field(default_factory=dict)
-    square_keys: bool = False
     spacing: Mapping[str, Any] = dataclasses.field(default_factory=dict)
     align_axes: bool = False
     wrap: bool = False
@@ -409,7 +406,6 @@ class Brand:
             panel=self.panel,
             within=self.within,
             legend=self.legend,
-            square_keys=self.square_keys,
             **cast("Any", self.spacing),
             align_axes=self.align_axes,
             source_format=self.source,

@@ -207,7 +207,6 @@ left.legend()
 brand = mbp.Brand(
     ...,
     legend={"fontsize": 8, "handletextpad": 0.5, "labelcolor": "0.3"},
-    square_keys=True,  # squares for bars and areas
 )
 ```
 

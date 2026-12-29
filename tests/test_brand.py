@@ -113,7 +113,6 @@ def test_a_scaled_brand_is_the_same_picture_in_another_size(table):
             panel=["title", "axes", "legend"],
             spacing={"panel_pad": 5},
             legend={"fontsize": 8, "title": "Key", "title_fontsize": 7},
-            square_keys=True,
             align_axes=True,
             rc={"figure.constrained_layout.use": True, "lines.linewidth": 2},
         ).scaled(scale)
