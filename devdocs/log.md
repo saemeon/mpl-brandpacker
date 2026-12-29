@@ -33,3 +33,6 @@ It failed since at least September, for two reasons. The lint job ran the `ty` h
 
 ## [2026-12-29] done | 0.1.0 prepared
 Changelog dated. 0.1.0 instead of 0.0.3, since branded tables are a new feature. No public function of 0.0.2 is gone or has another signature. A brand made from the built wheel runs the template demo, with the table, on Python 3.11 and 3.14; a brand made with 0.0.2 runs its demo on the new wheel (with the known error at its first chart corrected). On Python 3.10 a table stops with the message that names 3.11. Tests: 98 passed on 3.13 and 3.14; 94 passed and 4 skipped on 3.10. Left for the owner: push, then the GitHub release `v0.1.0`.
+
+## [2026-12-29] done | 0.1.0 released
+Owner pushed `7f61552` and published the GitHub release `v0.1.0`. Checks, Test, Docs and the publish run passed. From PyPI, `mpl-brandpacker[table]` draws a branded table on Python 3.11 and 3.14, and a new brand runs the template demo on 3.13.
