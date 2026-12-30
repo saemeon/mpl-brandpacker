@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 A brand is now one Python file of values. Brand packages made for 0.1 do not work with
 this version: write a new brand file with `python -m mplbrandkit.create_brand`.
 
@@ -77,5 +79,6 @@ Existing brand packages run without changes.
 
 - The demo of the brand template ran into an error at its first chart.
 
-[Unreleased]: https://github.com/saemeon/mplbrandkit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/saemeon/mplbrandkit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/saemeon/mplbrandkit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/saemeon/mplbrandkit/compare/v0.0.2...v0.1.0
